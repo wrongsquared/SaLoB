@@ -48,8 +48,9 @@ public class FoodEntryController {
 
 	@PostMapping("/submit")
 	public ResponseEntity<Void> submitFoodEntry(@Valid @RequestHeader("X-User-Id") UUID id,
+			@RequestHeader(value = "Idempotency-Key", required = false) UUID idempotencyKey,
 			@Valid @RequestBody FoodEntrySubmissionRequest req) {
-		foodEntryService.submitFoodEntry(id, req);
+		foodEntryService.submitFoodEntry(id, req, idempotencyKey);
 		return ResponseEntity.ok().build();
 	}
 

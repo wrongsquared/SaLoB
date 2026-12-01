@@ -85,6 +85,6 @@ class FoodEntryControllerTest {
 				.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(req)))
 				.andExpect(status().isOk());
 
-		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class));
+		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class), isNull());
 	}
 }

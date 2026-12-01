@@ -14,6 +14,7 @@ import com.salob.food_service.api.food_entry.dto.FoodEntrySubmissionRequest;
 import com.salob.food_service.api.food_entry_vote.FoodEntryVoteRepository;
 import com.salob.food_service.api.food_entry_vote.projections.FoodEntryVoteProjection;
 import com.salob.food_service.common.ConfidenceAlgorithm;
+import com.salob.food_service.common.idempotency.IdempotencyKeyRepository;
 import com.salob.food_service.common.rabbitmq.WtfEventPublisher;
 import com.salob.food_service.storage.minio.MinioStorageService;
 import com.salob.proto.events.VoteType;
@@ -31,14 +32,18 @@ import java.time.ZoneId;
 import java.util.*;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FoodEntryService {
+
+	private static final String SUBMIT_SCOPE = "food-entry-submit";
 
 	private final FoodEntryRepository foodEntryRepo;
 	private final EateryRepository eateryRepo;
@@ -48,6 +53,7 @@ public class FoodEntryService {
 	private final MinioStorageService minioService;
 	private final WtfEventPublisher wtfEventPublisher;
 	private final FoodEntryVoteRepository foodEntryVoteRepo;
+	private final IdempotencyKeyRepository idempotencyKeyRepo;
 
 	@GrpcClient("user-service")
 	private UserServiceGrpc.UserServiceBlockingStub userServiceStub;
@@ -126,6 +132,21 @@ public class FoodEntryService {
 	}
 
 	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req) {
+		submitFoodEntry(submitterId, req, null);
+	}
+
+	/**
+	 * Creates a price entry. When an idempotency key is supplied, the key claim,
+	 * the entry insert and the event publish share one transaction, so a retry with
+	 * the same key creates nothing and a failed attempt frees the key.
+	 */
+	@Transactional
+	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req, UUID idempotencyKey) {
+		if (idempotencyKey != null && idempotencyKeyRepo.insertIfAbsent(idempotencyKey, SUBMIT_SCOPE) == 0) {
+			log.info("Duplicate submission ignored: idempotencyKey={}", idempotencyKey);
+			return;
+		}
+
 		// Use references....no need to fetch the entire object
 		Eatery eateryRef = eateryRepo.getReferenceById(req.eateryId());
 		Food foodRef = foodRepo.getReferenceById(req.foodId());
@@ -136,6 +157,10 @@ public class FoodEntryService {
 
 		// Triggers only a single INSERT query
 		foodEntryRepo.save(entry);
+
+		if (idempotencyKey != null) {
+			idempotencyKeyRepo.setResultId(idempotencyKey, entry.getId());
+		}
 
 		// Publish event so user-service can recalculate submitter's WTF
 		wtfEventPublisher.publishEntryCreated(submitterId);
