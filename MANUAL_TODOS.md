@@ -2,17 +2,19 @@
 
 > Temporary file. Delete once done.
 
-## 1. Add the read-only role vars to your real `.env` files
+## 1. Add the new env vars to your real `.env` files
 
-`.env` is gitignored, so this could not be committed. Add to **both**:
-
-- `backend/user-service/.env`
-- `backend/food-service/.env`
+`.env` is gitignored, so this could not be committed. Add to **both**
+`backend/user-service/.env` and `backend/food-service/.env`:
 
 ```
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 POSTGRES_READONLY_USER=salob_ro
 POSTGRES_READONLY_PASSWORD=<pick-a-value>
 ```
+
+`KAFKA_BOOTSTRAP_SERVERS` is now mandatory — startup fails fast without it.
+`RABBITMQ_*` lines can be deleted.
 
 Then restart the DB containers so the vars reach them:
 

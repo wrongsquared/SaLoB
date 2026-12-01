@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class IdempotencyCleanupJob {
 
-	static final int RETENTION_DAYS = 7;
+	static final int RETENTION_DAYS = 14;
 
 	private final ProcessedEventRepository processedEventRepo;
 	private final IdempotencyKeyRepository idempotencyKeyRepo;

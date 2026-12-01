@@ -192,7 +192,7 @@
     {
       "id": "kafka-migration",
       "title": "Replace RabbitMQ with Kafka",
-      "status": "in_progress",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": null,
@@ -201,7 +201,7 @@
     {
       "id": "kafka-infra",
       "title": "Kafka in docker-compose (KRaft) + UI",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": "kafka-migration",
@@ -210,7 +210,7 @@
     {
       "id": "kafka-deps-config",
       "title": "Add spring-kafka and config",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": "kafka-migration",
@@ -219,7 +219,7 @@
     {
       "id": "kafka-producer",
       "title": "Replace RabbitTemplate publisher",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": "kafka-migration",
@@ -228,7 +228,7 @@
     {
       "id": "kafka-consumers",
       "title": "Replace @RabbitListener consumers",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": "kafka-migration",
@@ -237,7 +237,7 @@
     {
       "id": "kafka-remove-rabbitmq",
       "title": "Delete RabbitMQ",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "high",
       "parent": "kafka-migration",
@@ -246,11 +246,11 @@
     {
       "id": "kafka-tests-docs",
       "title": "Kafka tests + docs",
-      "status": "todo",
+      "status": "done",
       "phase": "kafka",
       "verdict": "medium",
       "parent": "kafka-migration",
-      "notes": "Testcontainers Kafka wiring test; existing inbox unit tests unchanged. Update TECHNICAL."
+      "notes": "Unit-level: Boot Kafka auto-config classpath guard, listener annotation counts, topic/DLQ names. Broker-backed produce/consume integration test deferred to the chaos/load phase."
     },
 
     {

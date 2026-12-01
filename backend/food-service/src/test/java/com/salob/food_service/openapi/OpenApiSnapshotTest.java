@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Writes the springdoc-generated OpenAPI snapshot to contracts/food-service.
  *
  * <p>
- * Web-slice only: no PostGIS, Redis, RabbitMQ or gRPC required.
+ * Web-slice only: no PostGIS, Redis, Kafka broker or gRPC required.
  */
 @WebMvcTest(controllers = {EateryController.class, EateryTypeController.class, FoodController.class,
 		FoodEntryController.class}, properties = "springdoc.querydsl.enabled=false")

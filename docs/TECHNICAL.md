@@ -14,9 +14,9 @@
 |---|---|---|---|---|
 | **api-gateway** | 8081 | — | routing, JWT verification, rate limiting, CORS | Redis `:6380` (rate-limit counters only) |
 | **user-service** | 8082 | 9092 | users, roles, passwords, **WTF score** | PostgreSQL `:5433`, Redis `:6381`, MinIO (avatars) |
-| **food-service** | 8083 | 9093 | eateries (geo), foods, entries, votes, flags, **confidence** | PostGIS `:5434`, Redis `:6382`, MinIO (photos), RabbitMQ |
+| **food-service** | 8083 | 9093 | eateries (geo), foods, entries, votes, flags, **confidence** | PostGIS `:5434`, Redis `:6382`, MinIO (photos), Kafka |
 | **ai-service** | 8084 | — | stateless LLM chat ("AskCox") | none |
-| **shared-proto** | — | — | `.proto` contracts, event records, `RabbitMQConstants` | — |
+| **shared-proto** | — | — | `.proto` contracts, event records, `KafkaTopics` | — |
 
 K8s (`backend/k8s/`) collapses every service onto port 8080/9090 behind a `Service`.
 
@@ -26,7 +26,7 @@ K8s (`backend/k8s/`) collapses every service onto port 8080/9090 behind a `Servi
 |---|---|---|
 | **HTTP/REST** | browser → gateway → user/food/ai | public surface, human-debuggable |
 | **gRPC** (sync) | food → user, ai → food | internal, chatty, strict contract, **batching** |
-| **RabbitMQ** (async) | food → user (+ food → food) | decouple side-effects from the write path |
+| **Kafka** (async) | food → user (+ food → food) | decouple side-effects from the write path |
 
 The rule that keeps this sane: **one service owns one dataset. No one reads another service's database.** Cross-service data comes from HTTP, gRPC, or events — never SQL.
 
@@ -47,7 +47,7 @@ Spring `@Cacheable` per service, backed by that service's **own** Redis, default
 
 ### 1.5 Events in one line
 
-food-service publishes domain facts to topic exchange **`salob.events`**; user-service consumes them **asynchronously** and recomputes WTF; consumers are **idempotent** because RabbitMQ delivers *at least once*.
+food-service publishes domain facts to **Kafka topics** (`wtf.*`); user-service and food-service consume them in **separate consumer groups** and recompute WTF / vote counters; consumers are **idempotent** because Kafka delivers *at least once*.
 
 ---
 
@@ -119,8 +119,8 @@ FoodEntryController POST /api/food-entries/submit  (header X-User-Id)
        ├─ eateryRepo.getReferenceById / foodRepo.getReferenceById   (proxies, no SELECT)
        ├─ foodEntryRepo.save                                      (single INSERT)
        └─ WtfEventPublisher#publishEntryCreated
-             └─ RabbitTemplate → exchange "salob.events", rk "wtf.entry.created"
-                  └─ queue user-service.wtf.entry-created
+             └─ KafkaTemplate → topic "wtf.entry.created" (key = submitterId)
+                  └─ consumer group user-service-wtf
                        └─ user-service WtfEventConsumer#handleEntrySubmitted
                             ├─ ProcessedEventRepository#insertIfAbsent  (INSERT ... ON CONFLICT DO NOTHING)
                             ├─ WtfRecalculationService#applyEntrySubmitted
@@ -129,7 +129,7 @@ FoodEntryController POST /api/food-entries/submit  (header X-User-Id)
                             │    ├─ computeWtfScore(...)
                             │    ├─ userRepo.save
                             │    └─ @CacheEvict "user_wtf"
-                            └─ throw on failure → message requeued / DLX
+                            └─ throw on failure → retried, then republished to wtf.entry.created.dlq
 ```
 
 ### 2.7 Vote (and un-vote / switch)
@@ -141,10 +141,10 @@ FoodEntryController POST /api/food-entries/{id}/vote   body {isUpvote: bool|null
        ├─ self-vote guard: submitterId == voterId → reject
        ├─ upsertVote / deleteVote   (UK on voter_id + food_entry_id)
        └─ WtfEventPublisher#publishVoteCast(voterId, entryId, entryOwnerId, VoteType)
-             ├─ rk "wtf.vote.cast"
-             └─ TWO queues fan out:
-                  ├─ user-service.wtf.vote-cast   → recompute owner's WTF, touch voter's lastActivityAt
-                  └─ food-service.wtf.vote-cast   → modifyUpvoteCount / modifyDownvoteCount on FoodEntry
+             └─ KafkaTemplate → topic "wtf.vote.cast" (key = entryId)
+                  └─ TWO consumer groups receive it:
+                       ├─ user-service-wtf  → recompute owner's WTF, touch voter's lastActivityAt
+                       └─ food-service-wtf  → modifyUpvoteCount / modifyDownvoteCount on FoodEntry
 ```
 
 `VoteType` covers all six transitions: `UPVOTE`, `DOWNVOTE`, `UPVOTE_REMOVED`, `DOWNVOTE_REMOVED`, `UPVOTE_TO_DOWNVOTE`, `DOWNVOTE_TO_UPVOTE`.
@@ -153,7 +153,7 @@ FoodEntryController POST /api/food-entries/{id}/vote   body {isUpvote: bool|null
 
 - `FoodEntryFlag` entity + `FoodEntryFlagRepository` exist, but rows are only ever created by `FoodEntryFlagSeeder`.
 - `WtfEventPublisher#publishFlagRaised(...)` exists with **zero call sites**.
-- `user-service` *does* consume `user-service.wtf.flag-raised` (`WtfEventConsumer#handleFlagRaised` → `anomaliesFlagged += 1` → recompute).
+- `user-service` *does* consume `wtf.flag.raised` (`WtfEventConsumer#handleFlagRaised` → `anomaliesFlagged += 1` → recompute).
 - Net effect: the flag → WTF penalty path is fully built but **never triggered by the running application**. There is no `POST /api/food-entries/{id}/flag` endpoint.
 - Do not confuse this with **eatery closure reporting**, which *is* implemented (§2.10).
 
@@ -220,18 +220,22 @@ Batch is essential: one entry can have many voters, and confidence needs all the
 
 Contracts: `eatery.proto`, `foodEntry.proto`. Servers: `food-service/.../EateryGrpcHandler.java`, `FoodEntryGrpcHandler.java`.
 
-### 3.4 Events (RabbitMQ)
+### 3.4 Events (Kafka)
 
-Exchange: `salob.events` (**topic**). Constants are shared in `shared-proto/.../proto/common/RabbitMQConstants.java`.
+Broker: single-node KRaft at `localhost:9092`. Topic names are shared in
+`shared-proto/.../proto/common/KafkaTopics.java`.
 
-| Routing key | Queue(s) | Consumer action |
+| Topic | Consumer group | Consumer action |
 |---|---|---|
-| `wtf.entry.created` | `user-service.wtf.entry-created` | `totalSubmissions += 1`, recompute WTF |
-| `wtf.vote.cast` | `user-service.wtf.vote-cast` | update owner's up/down counts, recompute WTF, touch voter activity |
-| `wtf.vote.cast` | `food-service.wtf.vote-cast` | update denormalized `upvoteCount`/`downvoteCount` |
-| `wtf.flag.raised` | `user-service.wtf.flag-raised` | `anomaliesFlagged += 1`, recompute WTF |
+| `wtf.entry.created` | `user-service-wtf` | `totalSubmissions += 1`, recompute WTF |
+| `wtf.vote.cast` | `user-service-wtf` | update owner's up/down counts, recompute WTF, touch voter activity |
+| `wtf.vote.cast` | `food-service-wtf` | update denormalized `upvoteCount`/`downvoteCount` |
+| `wtf.flag.raised` | `user-service-wtf` | `anomaliesFlagged += 1`, recompute WTF |
 
-Each queue sets `x-dead-letter-exchange: salob.dlx` so poison messages are parked instead of blocking.
+Each topic has a matching `<topic>.dlq`. After 2 retries the record is republished there by
+`DeadLetterPublishingRecoverer`. Producer uses `acks=all` and idempotence; the event key is the
+entity id (submitter for entries, entry for votes, owner for flags) so updates to one entity stay
+ordered within a partition.
 
 **Idempotency:** each consumer claims the event with `ProcessedEventRepository#insertIfAbsent`
 (`INSERT INTO processed_events ... ON CONFLICT (event_id) DO NOTHING`). The claim runs in the
@@ -249,7 +253,7 @@ returns `409` rather than silently discarding the request.
 
 ```
 1. food-service publishes a domain event (entry / vote / flag).
-2. user-service consumes from its queue.
+2. A consumer in the `user-service-wtf` group consumes it from Kafka.
 3. Claim the event id: `INSERT ... ON CONFLICT DO NOTHING` into `processed_events`.
 4. If 0 rows were claimed, the event was already processed → skip.
 5. Mutate the affected counter(s) on the target user
@@ -392,7 +396,7 @@ Three `@CacheEvict("user_wtf")` declarations, **zero** `@Cacheable("user_wtf")`.
 
 ### 9.4 Idempotency uses a transactional inbox (resolved)
 Redis `SETNX` was replaced by `processed_events` / `idempotency_keys` rows written in the same
-transaction as the state change, so a rollback frees the claim. Remaining gap: the RabbitMQ
+transaction as the state change, so a rollback frees the claim. Remaining gap: the Kafka
 publish is not part of that transaction (no outbox pattern), so it is dispatched `afterCommit`
 and can still be lost if the broker is unreachable. An outbox is the next step.
 
@@ -415,7 +419,7 @@ New eateries won't appear on the map until `eateries_bbox` expires (up to 10 min
 Older notes said "should switch to `getUserWtfScoreBatch`". It is implemented in `ConfidenceAlgorithm#batchFetchWtfScores`. The remaining N+1 risk is `FoodEntryService#findFoodEntriesWithinBounds`, which does `foodEntryRepo.findById()` **per row**.
 
 ### 9.11 The flag → WTF path has no producer
-`WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes "flag a food entry". `FoodEntryFlag` rows come only from the seeder. The consumer, queue, binding and `applyFlagRaised` logic all exist, so the system *looks* complete — but no live action ever emits `wtf.flag.raised`. Adding the endpoint is a one-file change if you want it.
+`WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes "flag a food entry". `FoodEntryFlag` rows come only from the seeder. The consumer, topic and `applyFlagRaised` logic all exist, so the system *looks* complete — but no live action ever emits `wtf.flag.raised`. Adding the endpoint is a one-file change if you want it.
 
 ### 9.12 The frontend has no chat UI
 `ai-service` exposes `POST /api/chat/stream` (SSE) and the gateway routes `/api/chat/**`, but nothing in `frontend/src` calls it. It is reachable only via curl/Postman right now.

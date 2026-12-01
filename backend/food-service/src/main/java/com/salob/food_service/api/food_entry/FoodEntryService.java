@@ -15,7 +15,7 @@ import com.salob.food_service.api.food_entry_vote.FoodEntryVoteRepository;
 import com.salob.food_service.api.food_entry_vote.projections.FoodEntryVoteProjection;
 import com.salob.food_service.common.ConfidenceAlgorithm;
 import com.salob.food_service.common.idempotency.IdempotencyKeyRepository;
-import com.salob.food_service.common.rabbitmq.WtfEventPublisher;
+import com.salob.food_service.common.kafka.WtfEventPublisher;
 import com.salob.food_service.storage.minio.MinioStorageService;
 import com.salob.proto.events.VoteType;
 import com.salob.proto.user.UserDetailsBatchRequest;
@@ -166,7 +166,7 @@ public class FoodEntryService {
 			idempotencyKeyRepo.setResultId(idempotencyKey, entry.getId());
 		}
 
-		// Publish only after commit: RabbitMQ is not part of this transaction, so
+		// Publish only after commit: Kafka is not part of this transaction, so
 		// publishing inside it would emit an event for an entry that may roll back.
 		publishAfterCommit(submitterId);
 	}

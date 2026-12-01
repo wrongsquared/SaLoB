@@ -32,6 +32,6 @@ class IdempotencyCleanupJobTest {
 		verify(processedEventRepo).deleteProcessedBefore(cutoff.capture());
 
 		long ageDays = Duration.between(cutoff.getValue(), Instant.now()).toDays();
-		assertTrue(ageDays >= 6 && ageDays <= 7, "cutoff should be ~7 days ago but was " + ageDays + " days");
+		assertTrue(ageDays >= 13 && ageDays <= 14, "cutoff should be ~14 days ago but was " + ageDays + " days");
 	}
 }
