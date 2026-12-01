@@ -21,6 +21,8 @@ services:
       - "5433:5432"
     volumes:
       - user_db_data:/var/lib/postgresql/data
+      # Runs only on a fresh volume; see backend/scripts/create-readonly-role.sh
+      - ./user-service/init:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
 
   redis_user:
@@ -44,6 +46,8 @@ services:
       - "5434:5432"
     volumes:
       - food_db_data:/var/lib/postgresql/data
+      # Runs only on a fresh volume; see backend/scripts/create-readonly-role.sh
+      - ./food-service/init:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
 
   redis_food:
@@ -71,7 +75,7 @@ services:
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
     restart: unless-stopped
-
+  #==============================================
   minio:
     image: minio/minio:latest
     container_name: salob-minio

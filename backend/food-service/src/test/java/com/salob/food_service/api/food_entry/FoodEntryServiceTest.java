@@ -14,6 +14,7 @@ import com.salob.food_service.api.food_entry_vote.FoodEntryVoteRepository;
 import com.salob.food_service.api.food_entry_vote.projections.FoodEntryVoteProjection;
 import com.salob.food_service.common.rabbitmq.WtfEventPublisher;
 import com.salob.food_service.common.ConfidenceAlgorithm;
+import com.salob.food_service.common.idempotency.IdempotencyKeyRepository;
 import com.salob.food_service.storage.minio.MinioStorageService;
 import com.salob.proto.user.UserDetailsBatchRequest;
 import com.salob.proto.user.UserDetailsBatchResponse;
@@ -86,6 +87,8 @@ class FoodEntryServiceTest {
 	private WtfEventPublisher wtfEventPublisher;
 	@Mock
 	private FoodEntryVoteRepository foodEntryVoteRepo;
+	@Mock
+	private IdempotencyKeyRepository idempotencyKeyRepo;
 
 	private FoodEntryService foodEntryService;
 
@@ -100,7 +103,7 @@ class FoodEntryServiceTest {
 	@BeforeEach
 	void setUp() {
 		foodEntryService = new FoodEntryService(foodEntryRepo, eateryRepo, foodRepo, confidenceAlgo, minioService,
-				wtfEventPublisher, foodEntryVoteRepo);
+				wtfEventPublisher, foodEntryVoteRepo, idempotencyKeyRepo);
 
 		/*
 		 * ReflectionTestUtils.setField() — sets a private field on an object. First
@@ -301,7 +304,7 @@ class FoodEntryServiceTest {
 		when(eateryRepo.getReferenceById(eateryId)).thenReturn(eateryProxy);
 		when(foodRepo.getReferenceById(foodId)).thenReturn(foodProxy);
 
-		foodEntryService.submitFoodEntry(submitterId, req);
+		foodEntryService.submitFoodEntry(submitterId, req, null);
 
 		/*
 		 * ArgumentCaptor for FoodEntry — capture what was saved.
@@ -316,6 +319,20 @@ class FoodEntryServiceTest {
 		assertEquals(submitterId, savedEntry.getSubmitterId());
 		assertEquals(0, savedEntry.getUpvoteCount());
 		assertEquals(0, savedEntry.getDownvoteCount());
+	}
+
+	@Test
+	void submitFoodEntry_duplicateIdempotencyKey_skipsCreation() {
+		UUID key = UUID.randomUUID();
+		FoodEntrySubmissionRequest req = new FoodEntrySubmissionRequest(eateryId, foodId, 500);
+
+		// 0 rows claimed = key already used by an earlier request
+		when(idempotencyKeyRepo.insertIfAbsent(eq(key), anyString())).thenReturn(0);
+
+		foodEntryService.submitFoodEntry(submitterId, req, key);
+
+		verify(foodEntryRepo, never()).save(any());
+		verify(wtfEventPublisher, never()).publishEntryCreated(any());
 	}
 
 	// =========================================================================

@@ -14,6 +14,7 @@ import com.salob.food_service.api.food_entry.dto.FoodEntrySubmissionRequest;
 import com.salob.food_service.api.food_entry_vote.FoodEntryVoteRepository;
 import com.salob.food_service.api.food_entry_vote.projections.FoodEntryVoteProjection;
 import com.salob.food_service.common.ConfidenceAlgorithm;
+import com.salob.food_service.common.idempotency.IdempotencyKeyRepository;
 import com.salob.food_service.common.rabbitmq.WtfEventPublisher;
 import com.salob.food_service.storage.minio.MinioStorageService;
 import com.salob.proto.events.VoteType;
@@ -31,14 +32,22 @@ import java.time.ZoneId;
 import java.util.*;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FoodEntryService {
+
+	private static final String SUBMIT_SCOPE = "food-entry-submit";
 
 	private final FoodEntryRepository foodEntryRepo;
 	private final EateryRepository eateryRepo;
@@ -48,6 +57,7 @@ public class FoodEntryService {
 	private final MinioStorageService minioService;
 	private final WtfEventPublisher wtfEventPublisher;
 	private final FoodEntryVoteRepository foodEntryVoteRepo;
+	private final IdempotencyKeyRepository idempotencyKeyRepo;
 
 	@GrpcClient("user-service")
 	private UserServiceGrpc.UserServiceBlockingStub userServiceStub;
@@ -125,7 +135,22 @@ public class FoodEntryService {
 		return toDetailed(entry);
 	}
 
-	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req) {
+	/**
+	 * Creates a price entry. When an idempotency key is supplied, the key claim and
+	 * the entry insert share one transaction, so a retry with the same key creates
+	 * nothing and a failed attempt frees the key. The WTF event is published only
+	 * after that transaction commits.
+	 */
+	@Transactional
+	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req, UUID idempotencyKey) {
+		String scope = submissionScope(submitterId, req);
+
+		if (idempotencyKey != null && idempotencyKeyRepo.insertIfAbsent(idempotencyKey, scope) == 0) {
+			rejectIfDifferentRequest(idempotencyKey, scope);
+			log.info("Duplicate submission ignored: idempotencyKey={}", idempotencyKey);
+			return;
+		}
+
 		// Use references....no need to fetch the entire object
 		Eatery eateryRef = eateryRepo.getReferenceById(req.eateryId());
 		Food foodRef = foodRepo.getReferenceById(req.foodId());
@@ -137,8 +162,43 @@ public class FoodEntryService {
 		// Triggers only a single INSERT query
 		foodEntryRepo.save(entry);
 
-		// Publish event so user-service can recalculate submitter's WTF
-		wtfEventPublisher.publishEntryCreated(submitterId);
+		if (idempotencyKey != null) {
+			idempotencyKeyRepo.setResultId(idempotencyKey, entry.getId());
+		}
+
+		// Publish only after commit: RabbitMQ is not part of this transaction, so
+		// publishing inside it would emit an event for an entry that may roll back.
+		publishAfterCommit(submitterId);
+	}
+
+	/**
+	 * Fingerprints the request so a key reused for a different user or payload is
+	 * rejected rather than silently swallowed.
+	 */
+	private static String submissionScope(UUID submitterId, FoodEntrySubmissionRequest req) {
+		return SUBMIT_SCOPE + ":" + submitterId + ":" + req.eateryId() + ":" + req.foodId() + ":" + req.priceSgCents();
+	}
+
+	private void rejectIfDifferentRequest(UUID idempotencyKey, String expectedScope) {
+		idempotencyKeyRepo.findById(idempotencyKey).ifPresent(row -> {
+			if (!expectedScope.equals(row.getScope())) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"Idempotency-Key already used for a different submission");
+			}
+		});
+	}
+
+	private void publishAfterCommit(UUID submitterId) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			wtfEventPublisher.publishEntryCreated(submitterId);
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				wtfEventPublisher.publishEntryCreated(submitterId);
+			}
+		});
 	}
 
 	@Transactional

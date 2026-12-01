@@ -58,7 +58,8 @@ repos:
             .*\.env\.example|
             docs/.*\.md|
             frontend/public/mockServiceWorker\.js|
-            .*Test\.java
+            .*Test\.java|
+            .*gradle/verification-metadata\.xml
           )$
 
   - repo: local
@@ -76,6 +77,15 @@ repos:
         name: backend-compile
         description: "Compile all backend services with Gradle"
         entry: bash -c 'for dir in backend/food-service backend/user-service backend/api-gateway; do (cd "$dir" && ./gradlew compileJava 2>&1) || exit 1; done'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: openapi-drift
+        name: openapi-drift
+        description: "Regenerate OpenAPI snapshots in a temp dir and fail if they differ from contracts/"
+        entry: bash -c 'set -e; tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT; for m in user-service food-service ai-service; do (cd "backend/$m" && OPENAPI_OUT_DIR="$tmp" ./gradlew test --tests "*OpenApiSnapshotTest*" --tests "*ControllerCoverageTest*" --rerun -q); done; if ! diff -ru contracts "$tmp"; then echo ""; echo "OpenAPI snapshots are stale. Regenerate and commit them:"; echo "  cd backend/<service> && ./gradlew test --tests \"*OpenApiSnapshotTest*\""; exit 1; fi'
         language: system
         pass_filenames: false
         always_run: true

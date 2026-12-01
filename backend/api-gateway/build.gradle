@@ -67,3 +67,8 @@ dependencyManagement {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Supply-chain determinism: gradle.lockfile + gradle/verification-metadata.xml
+dependencyLocking {
+	lockAllConfigurations()
+}
