@@ -1,4 +1,4 @@
-package com.salob.user_service.common.rabbitmq;
+package com.salob.user_service.common.wtf;
 
 import static org.junit.jupiter.api.Assertions.*;
 

@@ -24,7 +24,7 @@ The gateway should:
 - forward the connection to `food-service`
 
 ### Broker
-Use RabbitMQ as the shared broker for STOMP messaging.
+Use a dedicated WebSocket relay with shared pub/sub (Redis or a relay service). Kafka is not a STOMP relay.
 
 This is important because it allows:
 - multiple food-service instances
@@ -66,7 +66,7 @@ Why absolute values:
 1. Client sends vote change via existing REST endpoint.
 2. Food-service updates the database inside a transaction.
 3. The service writes an outbox record in the same transaction.
-4. A background publisher reads outbox rows and publishes a vote update message to RabbitMQ.
+4. A background publisher reads outbox rows and publishes a vote update message to the shared relay.
 5. The STOMP broker relay forwards the message to all subscribed clients.
 6. Clients update the visible vote counts in place.
 
@@ -83,7 +83,7 @@ If the DB commit succeeds but message publication fails, clients never see the u
 - write vote mutation
 - write outbox row in same transaction
 - separate publisher process reads unpublished rows
-- publish to RabbitMQ
+- publish to the relay channel
 - mark row as published
 
 This gives at-least-once publication with recoverability.
@@ -138,7 +138,7 @@ MVP scope:
 - subscriptions by `foodEntryId`
 - absolute vote counts
 - authenticated websocket handshake through gateway
-- RabbitMQ-backed STOMP relay
+- relay-backed STOMP
 - outbox-based event publication
 
 Deferred:
@@ -153,7 +153,7 @@ Deferred:
 ## Risks / hitches
 
 ### Multiple service instances
-In-memory websocket broadcasting is not sufficient. Use RabbitMQ STOMP relay.
+In-memory websocket broadcasting is not sufficient. Use a relay backed by shared pub/sub.
 
 ### Message ordering
 Ordering is best-effort. Use absolute state and version numbers.
@@ -175,7 +175,7 @@ If gateway and food-service disagree on websocket authentication, connections ma
 ## Implementation plan
 
 1. Add websocket/STOMP dependencies to `food-service`.
-2. Enable STOMP broker relay to RabbitMQ.
+2. Enable STOMP relay to the shared pub/sub.
 3. Add an authenticated websocket handshake path via the gateway.
 4. Publish vote update events from the vote write path via outbox.
 5. Add a STOMP endpoint for clients to subscribe by `foodEntryId`.

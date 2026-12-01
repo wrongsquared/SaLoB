@@ -28,8 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * Writes the springdoc-generated OpenAPI snapshot to contracts/user-service.
  *
  * <p>
- * Web-slice only: no database, Redis, RabbitMQ or gRPC required. Runs as part
- * of the normal test suite, so a controller change surfaces as a git diff.
+ * Web-slice only: no database, Redis, Kafka broker or gRPC required. Runs as
+ * part of the normal test suite, so a controller change surfaces as a git diff.
  */
 @WebMvcTest(controllers = {AuthController.class, JwksController.class,
 		UserController.class}, properties = "springdoc.querydsl.enabled=false")

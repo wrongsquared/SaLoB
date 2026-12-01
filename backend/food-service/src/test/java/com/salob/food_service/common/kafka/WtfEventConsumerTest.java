@@ -1,4 +1,4 @@
-package com.salob.food_service.common.rabbitmq;
+package com.salob.food_service.common.kafka;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.salob.food_service.api.food_entry.FoodEntryRepository;
 import com.salob.food_service.common.idempotency.ProcessedEventRepository;
-import com.salob.proto.common.RabbitMQConstants;
+import com.salob.proto.common.KafkaTopics;
 import com.salob.proto.events.VoteEvent;
 import com.salob.proto.events.VoteType;
 import java.util.UUID;
@@ -33,7 +33,7 @@ class WtfEventConsumerTest {
 	void duplicateVote_isIgnored() {
 		VoteEvent event = new VoteEvent(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
 				VoteType.UPVOTE);
-		when(processedEventRepo.insertIfAbsent(event.eventId(), RabbitMQConstants.RK_WTF_VOTE_CAST)).thenReturn(0);
+		when(processedEventRepo.insertIfAbsent(event.eventId(), KafkaTopics.WTF_VOTE_CAST)).thenReturn(0);
 
 		consumer.handleVoteEvent(event);
 
@@ -45,7 +45,7 @@ class WtfEventConsumerTest {
 		UUID entryId = UUID.randomUUID();
 		VoteEvent event = new VoteEvent(UUID.randomUUID(), UUID.randomUUID(), entryId, UUID.randomUUID(),
 				VoteType.UPVOTE);
-		when(processedEventRepo.insertIfAbsent(event.eventId(), RabbitMQConstants.RK_WTF_VOTE_CAST)).thenReturn(1);
+		when(processedEventRepo.insertIfAbsent(event.eventId(), KafkaTopics.WTF_VOTE_CAST)).thenReturn(1);
 
 		consumer.handleVoteEvent(event);
 
@@ -57,7 +57,7 @@ class WtfEventConsumerTest {
 		UUID entryId = UUID.randomUUID();
 		VoteEvent event = new VoteEvent(UUID.randomUUID(), UUID.randomUUID(), entryId, UUID.randomUUID(),
 				VoteType.DOWNVOTE_REMOVED);
-		when(processedEventRepo.insertIfAbsent(event.eventId(), RabbitMQConstants.RK_WTF_VOTE_CAST)).thenReturn(1);
+		when(processedEventRepo.insertIfAbsent(event.eventId(), KafkaTopics.WTF_VOTE_CAST)).thenReturn(1);
 
 		consumer.handleVoteEvent(event);
 

@@ -12,7 +12,7 @@ import com.salob.food_service.api.food_entry.dto.FoodEntryPreviewDTO;
 import com.salob.food_service.api.food_entry.dto.FoodEntrySubmissionRequest;
 import com.salob.food_service.api.food_entry_vote.FoodEntryVoteRepository;
 import com.salob.food_service.api.food_entry_vote.projections.FoodEntryVoteProjection;
-import com.salob.food_service.common.rabbitmq.WtfEventPublisher;
+import com.salob.food_service.common.kafka.WtfEventPublisher;
 import com.salob.food_service.common.ConfidenceAlgorithm;
 import com.salob.food_service.common.idempotency.IdempotencyKeyRepository;
 import com.salob.food_service.storage.minio.MinioStorageService;

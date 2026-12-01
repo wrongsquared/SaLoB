@@ -62,19 +62,6 @@ services:
       - food_redis_data:/data
     restart: unless-stopped
   #==============================================
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: salob-rabbitmq
-    env_file:
-      - ./rabbitmq/.env
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
-      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
-    restart: unless-stopped
   #==============================================
   kafka:
     image: apache/kafka:3.9.0
@@ -142,5 +129,4 @@ volumes:
   food_redis_data:
   user_redis_data:
   gateway_redis_data:
-  rabbitmq_data:
   minio_data:

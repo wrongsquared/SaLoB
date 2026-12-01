@@ -11,7 +11,7 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 |---|---|
 | Backend | Java 25, Spring Boot 4, Spring Cloud Gateway |
 | Services | `user-service` (8082 / gRPC 9092), `food-service` (8083 / gRPC 9093), `ai-service` (8084), `api-gateway` (8081) |
-| Data | PostgreSQL + PostGIS, Redis ×3, RabbitMQ, MinIO |
+| Data | PostgreSQL + PostGIS, Redis ×3, Kafka, MinIO |
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
@@ -22,7 +22,7 @@ See `docs/TECHNICAL.md` for architecture, data flows and algorithms.
 ```bash
 # 1. Env files (each service needs one)
 for d in backend/user-service backend/food-service backend/ai-service \
-         backend/api-gateway backend/rabbitmq backend/minio; do
+         backend/api-gateway backend/minio; do
   cp "$d/.env.example" "$d/.env"
 done
 
