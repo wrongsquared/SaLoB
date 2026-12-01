@@ -120,7 +120,7 @@ FoodEntryController POST /api/food-entries/submit  (header X-User-Id)
        ├─ foodEntryRepo.save                                      (single INSERT)
        └─ WtfEventPublisher#publishEntryCreated
              └─ KafkaTemplate → topic "wtf.entry.created" (key = submitterId)
-                  └─ queue user-service.wtf.entry-created
+                  └─ consumer group user-service-wtf
                        └─ user-service WtfEventConsumer#handleEntrySubmitted
                             ├─ ProcessedEventRepository#insertIfAbsent  (INSERT ... ON CONFLICT DO NOTHING)
                             ├─ WtfRecalculationService#applyEntrySubmitted
@@ -129,7 +129,7 @@ FoodEntryController POST /api/food-entries/submit  (header X-User-Id)
                             │    ├─ computeWtfScore(...)
                             │    ├─ userRepo.save
                             │    └─ @CacheEvict "user_wtf"
-                            └─ throw on failure → message requeued / DLX
+                            └─ throw on failure → retried, then republished to wtf.entry.created.dlq
 ```
 
 ### 2.7 Vote (and un-vote / switch)
@@ -141,10 +141,10 @@ FoodEntryController POST /api/food-entries/{id}/vote   body {isUpvote: bool|null
        ├─ self-vote guard: submitterId == voterId → reject
        ├─ upsertVote / deleteVote   (UK on voter_id + food_entry_id)
        └─ WtfEventPublisher#publishVoteCast(voterId, entryId, entryOwnerId, VoteType)
-             ├─ rk "wtf.vote.cast"
-             └─ TWO queues fan out:
-                  ├─ user-service.wtf.vote-cast   → recompute owner's WTF, touch voter's lastActivityAt
-                  └─ food-service.wtf.vote-cast   → modifyUpvoteCount / modifyDownvoteCount on FoodEntry
+             └─ KafkaTemplate → topic "wtf.vote.cast" (key = entryId)
+                  └─ TWO consumer groups receive it:
+                       ├─ user-service-wtf  → recompute owner's WTF, touch voter's lastActivityAt
+                       └─ food-service-wtf  → modifyUpvoteCount / modifyDownvoteCount on FoodEntry
 ```
 
 `VoteType` covers all six transitions: `UPVOTE`, `DOWNVOTE`, `UPVOTE_REMOVED`, `DOWNVOTE_REMOVED`, `UPVOTE_TO_DOWNVOTE`, `DOWNVOTE_TO_UPVOTE`.
@@ -153,7 +153,7 @@ FoodEntryController POST /api/food-entries/{id}/vote   body {isUpvote: bool|null
 
 - `FoodEntryFlag` entity + `FoodEntryFlagRepository` exist, but rows are only ever created by `FoodEntryFlagSeeder`.
 - `WtfEventPublisher#publishFlagRaised(...)` exists with **zero call sites**.
-- `user-service` *does* consume `user-service.wtf.flag-raised` (`WtfEventConsumer#handleFlagRaised` → `anomaliesFlagged += 1` → recompute).
+- `user-service` *does* consume `wtf.flag.raised` (`WtfEventConsumer#handleFlagRaised` → `anomaliesFlagged += 1` → recompute).
 - Net effect: the flag → WTF penalty path is fully built but **never triggered by the running application**. There is no `POST /api/food-entries/{id}/flag` endpoint.
 - Do not confuse this with **eatery closure reporting**, which *is* implemented (§2.10).
 
@@ -419,7 +419,7 @@ New eateries won't appear on the map until `eateries_bbox` expires (up to 10 min
 Older notes said "should switch to `getUserWtfScoreBatch`". It is implemented in `ConfidenceAlgorithm#batchFetchWtfScores`. The remaining N+1 risk is `FoodEntryService#findFoodEntriesWithinBounds`, which does `foodEntryRepo.findById()` **per row**.
 
 ### 9.11 The flag → WTF path has no producer
-`WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes "flag a food entry". `FoodEntryFlag` rows come only from the seeder. The consumer, queue, binding and `applyFlagRaised` logic all exist, so the system *looks* complete — but no live action ever emits `wtf.flag.raised`. Adding the endpoint is a one-file change if you want it.
+`WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes "flag a food entry". `FoodEntryFlag` rows come only from the seeder. The consumer, topic and `applyFlagRaised` logic all exist, so the system *looks* complete — but no live action ever emits `wtf.flag.raised`. Adding the endpoint is a one-file change if you want it.
 
 ### 9.12 The frontend has no chat UI
 `ai-service` exposes `POST /api/chat/stream` (SSE) and the gateway routes `/api/chat/**`, but nothing in `frontend/src` calls it. It is reachable only via curl/Postman right now.

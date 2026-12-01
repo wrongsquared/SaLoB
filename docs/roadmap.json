@@ -250,7 +250,7 @@
       "phase": "kafka",
       "verdict": "medium",
       "parent": "kafka-migration",
-      "notes": "Testcontainers Kafka wiring test; existing inbox unit tests unchanged. Update TECHNICAL."
+      "notes": "Unit-level: Boot Kafka auto-config classpath guard, listener annotation counts, topic/DLQ names. Broker-backed produce/consume integration test deferred to the chaos/load phase."
     },
 
     {
