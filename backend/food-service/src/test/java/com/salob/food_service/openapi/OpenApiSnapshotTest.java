@@ -58,7 +58,10 @@ class OpenApiSnapshotTest {
 		String json = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
 
-		Path out = Path.of("..", "..", "contracts", "food-service", "openapi.json").normalize();
+		String outDir = System.getenv("OPENAPI_OUT_DIR");
+		Path out = outDir != null && !outDir.isBlank()
+				? Path.of(outDir, "food-service", "openapi.json")
+				: Path.of("..", "..", "contracts", "food-service", "openapi.json").normalize();
 		Files.createDirectories(out.getParent());
 		Files.writeString(out, json + "\n");
 	}

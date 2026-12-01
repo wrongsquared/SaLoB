@@ -82,6 +82,15 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      - id: openapi-drift
+        name: openapi-drift
+        description: "Regenerate OpenAPI snapshots in a temp dir and fail if they differ from contracts/"
+        entry: bash -c 'set -e; tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT; for m in user-service food-service; do (cd "backend/$m" && OPENAPI_OUT_DIR="$tmp" ./gradlew test --tests "*OpenApiSnapshotTest*" --rerun -q); done; if ! diff -ru contracts "$tmp"; then echo ""; echo "OpenAPI snapshots are stale. Regenerate and commit them:"; echo "  cd backend/<service> && ./gradlew test --tests \"*OpenApiSnapshotTest*\""; exit 1; fi'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       - id: frontend-format
         name: frontend-format (prettier)
         description: "Format frontend sources with Prettier"
