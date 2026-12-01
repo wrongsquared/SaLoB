@@ -1,0 +1,65 @@
+package com.salob.food_service.openapi;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.salob.food_service.api.eatery.EateryController;
+import com.salob.food_service.api.eatery.EateryService;
+import com.salob.food_service.api.eatery_type.EateryTypeController;
+import com.salob.food_service.api.eatery_type.EateryTypeRepository;
+import com.salob.food_service.api.food.FoodController;
+import com.salob.food_service.api.food.FoodService;
+import com.salob.food_service.api.food_entry.FoodEntryController;
+import com.salob.food_service.api.food_entry.FoodEntryService;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.springdoc.core.configuration.SpringDocConfiguration;
+import org.springdoc.core.properties.SpringDocConfigProperties;
+import org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+/**
+ * Writes the springdoc-generated OpenAPI snapshot to contracts/food-service.
+ *
+ * <p>
+ * Web-slice only: no PostGIS, Redis, RabbitMQ or gRPC required.
+ */
+@WebMvcTest(controllers = {EateryController.class, EateryTypeController.class, FoodController.class,
+		FoodEntryController.class}, properties = "springdoc.querydsl.enabled=false")
+@AutoConfigureMockMvc(addFilters = false)
+@EnableConfigurationProperties(SpringDocConfigProperties.class)
+@Import({SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class})
+class OpenApiSnapshotTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@MockitoBean
+	private EateryService eateryService;
+
+	@MockitoBean
+	private EateryTypeRepository eateryTypeRepo;
+
+	@MockitoBean
+	private FoodService foodService;
+
+	@MockitoBean
+	private FoodEntryService foodEntryService;
+
+	@Test
+	void writesOpenApiSnapshot() throws Exception {
+		String json = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse()
+				.getContentAsString();
+
+		Path out = Path.of("..", "..", "contracts", "food-service", "openapi.json").normalize();
+		Files.createDirectories(out.getParent());
+		Files.writeString(out, json + "\n");
+	}
+}
