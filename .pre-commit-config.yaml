@@ -58,7 +58,8 @@ repos:
             .*\.env\.example|
             docs/.*\.md|
             frontend/public/mockServiceWorker\.js|
-            .*Test\.java
+            .*Test\.java|
+            .*gradle/verification-metadata\.xml
           )$
 
   - repo: local
