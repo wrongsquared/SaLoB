@@ -1,6 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
+at.yawk.lz4:lz4-java:1.10.1=compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileProtoPath,testRuntimeClasspath
 biz.aQute.bnd:biz.aQute.bnd.annotation:7.1.0=compileClasspath,testCompileClasspath
 ch.qos.logback:logback-classic:1.5.32=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 ch.qos.logback:logback-core:1.5.32=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
@@ -16,6 +17,7 @@ com.fasterxml:classmate:1.7.3=compileClasspath,compileProtoPath,productionRuntim
 com.github.docker-java:docker-java-api:3.7.1=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 com.github.docker-java:docker-java-transport-zerodep:3.7.1=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 com.github.docker-java:docker-java-transport:3.7.1=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
+com.github.luben:zstd-jni:1.5.6-10=compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileProtoPath,testRuntimeClasspath
 com.github.spotbugs:spotbugs-annotations:4.8.6=spotbugs
 com.github.spotbugs:spotbugs:4.8.6=spotbugs
 com.github.stephenc.jcip:jcip-annotations:1.0-1=spotbugs
@@ -115,6 +117,7 @@ org.apache.felix:org.apache.felix.scr:2.2.12=spotless-600083621
 org.apache.httpcomponents.client5:httpclient5:5.5.2=spotbugs
 org.apache.httpcomponents.core5:httpcore5-h2:5.3.6=spotbugs
 org.apache.httpcomponents.core5:httpcore5:5.3.6=spotbugs
+org.apache.kafka:kafka-clients:4.1.2=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.apache.logging.log4j:log4j-api:2.25.4=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,spotbugs,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.apache.logging.log4j:log4j-core:2.25.4=spotbugs
 org.apache.logging.log4j:log4j-to-slf4j:2.25.4=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
@@ -290,6 +293,7 @@ org.springframework.grpc:spring-grpc-core:1.0.3=testCompileClasspath,testCompile
 org.springframework.grpc:spring-grpc-server-spring-boot-autoconfigure:1.0.3=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.springframework.grpc:spring-grpc-test-spring-boot-autoconfigure:1.0.3=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.springframework.grpc:spring-grpc-test:1.0.3=testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
+org.springframework.kafka:spring-kafka:4.0.5=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.springframework.security:spring-security-config:7.0.5=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.springframework.security:spring-security-core:7.0.5=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
 org.springframework.security:spring-security-crypto:7.0.5=compileClasspath,compileProtoPath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testCompileProtoPath,testRuntimeClasspath
