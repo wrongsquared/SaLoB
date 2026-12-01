@@ -6,8 +6,12 @@
 # backend/scripts/create-readonly-role.sh instead.
 set -e
 
-: "${POSTGRES_READONLY_USER:?POSTGRES_READONLY_USER is required}"
-: "${POSTGRES_READONLY_PASSWORD:?POSTGRES_READONLY_PASSWORD is required}"
+# Never abort database initialisation if the tooling role is not configured:
+# a non-zero exit here permanently breaks first boot on a fresh volume.
+if [ -z "${POSTGRES_READONLY_USER:-}" ] || [ -z "${POSTGRES_READONLY_PASSWORD:-}" ]; then
+	echo "readonly role: skipped (POSTGRES_READONLY_USER/PASSWORD not set)"
+	exit 0
+fi
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
 	CREATE ROLE "${POSTGRES_READONLY_USER}" LOGIN PASSWORD '${POSTGRES_READONLY_PASSWORD}'

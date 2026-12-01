@@ -35,7 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 		UserController.class}, properties = "springdoc.querydsl.enabled=false")
 @AutoConfigureMockMvc(addFilters = false)
 @EnableConfigurationProperties(SpringDocConfigProperties.class)
-@Import({SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class})
+@Import({SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class,
+		com.salob.user_service.config.OpenApiConfig.class})
 class OpenApiSnapshotTest {
 
 	@Autowired

@@ -33,7 +33,11 @@ import java.util.*;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -131,18 +135,18 @@ public class FoodEntryService {
 		return toDetailed(entry);
 	}
 
-	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req) {
-		submitFoodEntry(submitterId, req, null);
-	}
-
 	/**
-	 * Creates a price entry. When an idempotency key is supplied, the key claim,
-	 * the entry insert and the event publish share one transaction, so a retry with
-	 * the same key creates nothing and a failed attempt frees the key.
+	 * Creates a price entry. When an idempotency key is supplied, the key claim and
+	 * the entry insert share one transaction, so a retry with the same key creates
+	 * nothing and a failed attempt frees the key. The WTF event is published only
+	 * after that transaction commits.
 	 */
 	@Transactional
 	public void submitFoodEntry(UUID submitterId, FoodEntrySubmissionRequest req, UUID idempotencyKey) {
-		if (idempotencyKey != null && idempotencyKeyRepo.insertIfAbsent(idempotencyKey, SUBMIT_SCOPE) == 0) {
+		String scope = submissionScope(submitterId, req);
+
+		if (idempotencyKey != null && idempotencyKeyRepo.insertIfAbsent(idempotencyKey, scope) == 0) {
+			rejectIfDifferentRequest(idempotencyKey, scope);
 			log.info("Duplicate submission ignored: idempotencyKey={}", idempotencyKey);
 			return;
 		}
@@ -162,8 +166,39 @@ public class FoodEntryService {
 			idempotencyKeyRepo.setResultId(idempotencyKey, entry.getId());
 		}
 
-		// Publish event so user-service can recalculate submitter's WTF
-		wtfEventPublisher.publishEntryCreated(submitterId);
+		// Publish only after commit: RabbitMQ is not part of this transaction, so
+		// publishing inside it would emit an event for an entry that may roll back.
+		publishAfterCommit(submitterId);
+	}
+
+	/**
+	 * Fingerprints the request so a key reused for a different user or payload is
+	 * rejected rather than silently swallowed.
+	 */
+	private static String submissionScope(UUID submitterId, FoodEntrySubmissionRequest req) {
+		return SUBMIT_SCOPE + ":" + submitterId + ":" + req.eateryId() + ":" + req.foodId() + ":" + req.priceSgCents();
+	}
+
+	private void rejectIfDifferentRequest(UUID idempotencyKey, String expectedScope) {
+		idempotencyKeyRepo.findById(idempotencyKey).ifPresent(row -> {
+			if (!expectedScope.equals(row.getScope())) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT,
+						"Idempotency-Key already used for a different submission");
+			}
+		});
+	}
+
+	private void publishAfterCommit(UUID submitterId) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			wtfEventPublisher.publishEntryCreated(submitterId);
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				wtfEventPublisher.publishEntryCreated(submitterId);
+			}
+		});
 	}
 
 	@Transactional

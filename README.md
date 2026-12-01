@@ -21,20 +21,24 @@ See `docs/TECHNICAL.md` for architecture, data flows and algorithms.
 
 ```bash
 # 1. Env files (each service needs one)
-for d in backend/user-service backend/food-service backend/api-gateway backend/rabbitmq backend/minio; do
+for d in backend/user-service backend/food-service backend/ai-service \
+         backend/api-gateway backend/rabbitmq backend/minio; do
   cp "$d/.env.example" "$d/.env"
 done
 
 # 2. Infrastructure
-cd backend && docker compose up -d
+(cd backend && docker compose up -d)
 
-# 3. Services — order matters (food-service seeds via user-service gRPC)
-cd backend/user-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun   # terminal 1
-cd backend/food-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun   # terminal 2
-cd backend/api-gateway  && ./gradlew bootRun                              # terminal 3
+# 3. Publish shared gRPC contracts (services resolve this from Maven Local)
+(cd backend/shared-proto && ./gradlew publishToMavenLocal)
 
-# 4. Frontend
-cd frontend && npm install && npm run dev                                  # http://localhost:3000
+# 4. Services — order matters (food-service seeds via user-service gRPC)
+(cd backend/user-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 1
+(cd backend/food-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 2
+(cd backend/api-gateway && ./gradlew bootRun)                               # terminal 3
+
+# 5. Frontend
+(cd frontend && npm install && npm run dev)                                 # http://localhost:3000
 ```
 
 First seed takes 30–60s per service.

@@ -27,7 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(controllers = ChatController.class, properties = "springdoc.querydsl.enabled=false")
 @AutoConfigureMockMvc(addFilters = false)
 @EnableConfigurationProperties(SpringDocConfigProperties.class)
-@Import({ SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class })
+@Import({ SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class,
+		com.salob.ai_service.config.OpenApiConfig.class })
 class OpenApiSnapshotTest {
 
 	@Autowired

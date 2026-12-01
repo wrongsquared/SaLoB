@@ -122,7 +122,7 @@ FoodEntryController POST /api/food-entries/submit  (header X-User-Id)
              └─ RabbitTemplate → exchange "salob.events", rk "wtf.entry.created"
                   └─ queue user-service.wtf.entry-created
                        └─ user-service WtfEventConsumer#handleEntrySubmitted
-                            ├─ IdempotencyManager#hasKey  (Redis SETNX)
+                            ├─ ProcessedEventRepository#insertIfAbsent  (INSERT ... ON CONFLICT DO NOTHING)
                             ├─ WtfRecalculationService#applyEntrySubmitted
                             │    ├─ totalSubmissions += 1
                             │    ├─ lastActivityAt = now
@@ -233,9 +233,15 @@ Exchange: `salob.events` (**topic**). Constants are shared in `shared-proto/.../
 
 Each queue sets `x-dead-letter-exchange: salob.dlx` so poison messages are parked instead of blocking.
 
-**Idempotency:** `IdempotencyManager` does `SETNX Idempotency:<eventId>` in Redis with a TTL
-(food-service 3 days, user-service 1 hour). On failure the key is released so the retry can run.
-See [§9.4](#94-idempotency-is-redis-backed-and-slightly-racy) for the correctness caveat.
+**Idempotency:** each consumer claims the event with `ProcessedEventRepository#insertIfAbsent`
+(`INSERT INTO processed_events ... ON CONFLICT (event_id) DO NOTHING`). The claim runs in the
+**same transaction** as the state change, so a rollback also releases the claim. A duplicate
+delivery affects 0 rows and is skipped. Rows older than 7 days are purged by a daily job.
+
+**HTTP idempotency:** `POST /api/food-entries/submit` accepts an optional `Idempotency-Key`
+header. The key is claimed in `idempotency_keys` inside the same transaction; the entry insert
+and the resulting id share that transaction. Reusing a key with a different user or payload
+returns `409` rather than silently discarding the request.
 
 ---
 
@@ -244,8 +250,8 @@ See [§9.4](#94-idempotency-is-redis-backed-and-slightly-racy) for the correctne
 ```
 1. food-service publishes a domain event (entry / vote / flag).
 2. user-service consumes from its queue.
-3. IdempotencyManager.hasKey(eventId)? → skip if duplicate.
-4. IdempotencyManager.setKey(eventId, ttl)  (atomic SETNX).
+3. Claim the event id: `INSERT ... ON CONFLICT DO NOTHING` into `processed_events`.
+4. If 0 rows were claimed, the event was already processed → skip.
 5. Mutate the affected counter(s) on the target user
      ENTRY_SUBMITTED  → totalSubmissions += 1
      VOTE_CAST        → upvotesReceived / downvotesReceived  (+1/−1, per VoteType)
@@ -364,7 +370,7 @@ See §2.7. Vote row + count both change; only the vote row is synchronous (count
 | **Config** | `spring.config.import: optional:file:.env[.properties]`; every var `${UPPER_SNAKE}`, **no defaults** → fail fast |
 | **Object storage** | MinIO; DB stores only the object *key*; `MinioStorageService#getPresignedUrl` (15–30 min) |
 | **Geo** | PostGIS `geometry(Point, 4326)`; `ST_Within` / `ST_DWithin` |
-| **Migrations** | Flyway is **enabled** but there are **no migration files**; schema actually comes from `ddl-auto: update` |
+| **Migrations** | Flyway is **disabled** in user-service and **enabled** in food-service, but there are **no migration files** anywhere; schema comes from `ddl-auto: update` |
 | **Observability** | Actuator `health,prometheus` on every service; `RedisHealthCheck` per service |
 | **Concurrency** | `spring.threads.virtual.enabled: true` (Java 25) |
 | **K8s** | `backend/k8s/` Kustomize; `secretGenerator` turns each `.env` into a Secret |
@@ -384,11 +390,11 @@ There is **no `eatery_consensus` cache** and no L3. `getEateryDetailed()` is unc
 ### 9.3 `user_wtf` is evict-only
 Three `@CacheEvict("user_wtf")` declarations, **zero** `@Cacheable("user_wtf")`. Nothing ever writes that cache, so the evictions are no-ops. Either add `@Cacheable` to `UserService#getUserWtfScore`/`getUserWtfScoreBatch`, or delete the evictions. (Also: `@CacheEvict` on a *void* method runs after the tx commits — fine — but on an exception it does not run at all.)
 
-### 9.4 Idempotency is Redis-backed and slightly racy
-Docs referenced a `processed_events` Postgres table; the code uses `SETNX` in Redis. Two failure windows:
-- `setKey` happens **outside** the DB transaction, so a rolled-back commit leaves a "processed" marker → **event lost**.
-- Commit succeeds but the Redis write fails → **double count**.
-Correct fix is the **transactional outbox** / idempotency row written in the same transaction. Redis can remain as a fast pre-check.
+### 9.4 Idempotency uses a transactional inbox (resolved)
+Redis `SETNX` was replaced by `processed_events` / `idempotency_keys` rows written in the same
+transaction as the state change, so a rollback frees the claim. Remaining gap: the RabbitMQ
+publish is not part of that transaction (no outbox pattern), so it is dispatched `afterCommit`
+and can still be lost if the broker is unreachable. An outbox is the next step.
 
 ### 9.5 Vote counts and confidence go stale
 `foodEntry.confidence` has no `@CacheEvict` on vote; it expires after 10 min. So a freshly-voted entry can display a stale confidence — and therefore keep the "wrong" consensus entry — for up to 10 minutes.

@@ -304,7 +304,7 @@ class FoodEntryServiceTest {
 		when(eateryRepo.getReferenceById(eateryId)).thenReturn(eateryProxy);
 		when(foodRepo.getReferenceById(foodId)).thenReturn(foodProxy);
 
-		foodEntryService.submitFoodEntry(submitterId, req);
+		foodEntryService.submitFoodEntry(submitterId, req, null);
 
 		/*
 		 * ArgumentCaptor for FoodEntry — capture what was saved.
@@ -327,7 +327,7 @@ class FoodEntryServiceTest {
 		FoodEntrySubmissionRequest req = new FoodEntrySubmissionRequest(eateryId, foodId, 500);
 
 		// 0 rows claimed = key already used by an earlier request
-		when(idempotencyKeyRepo.insertIfAbsent(key, "food-entry-submit")).thenReturn(0);
+		when(idempotencyKeyRepo.insertIfAbsent(eq(key), anyString())).thenReturn(0);
 
 		foodEntryService.submitFoodEntry(submitterId, req, key);
 
