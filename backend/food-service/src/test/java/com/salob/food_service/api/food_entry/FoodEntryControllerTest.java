@@ -87,4 +87,18 @@ class FoodEntryControllerTest {
 
 		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class), isNull());
 	}
+
+	@Test
+	void submitFoodEntry_forwardsIdempotencyKey() throws Exception {
+		UUID submitterId = UUID.randomUUID();
+		UUID idempotencyKey = UUID.randomUUID();
+		FoodEntrySubmissionRequest req = new FoodEntrySubmissionRequest(UUID.randomUUID(), UUID.randomUUID(), 500);
+
+		mockMvc.perform(post("/api/food-entries/submit").header("X-User-Id", submitterId.toString())
+				.header("Idempotency-Key", idempotencyKey.toString()).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req))).andExpect(status().isOk());
+
+		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class),
+				eq(idempotencyKey));
+	}
 }
