@@ -91,6 +91,13 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      - id: roadmap-validate
+        name: roadmap-validate
+        description: "Validate docs/roadmap.json structure and parent links"
+        entry: python3 scripts/validate_roadmap.py
+        language: system
+        files: ^(docs/roadmap\.json|scripts/validate_roadmap\.py)$
+
       - id: frontend-format
         name: frontend-format (prettier)
         description: "Format frontend sources with Prettier"

@@ -8,7 +8,7 @@
    c. Frontend → `frontend/FRONTEND.md` + `docs/moodboard`. Backend → `backend/BACKEND.md`.
    d. **Parallelism:** Consider whether the plan can use subagents (Task tool) for independent workstreams (e.g. backend + frontend in parallel).
 3. **Execute & Iterate:** Implement, diagnose failures, re-execute. Keep security & logging in mind (see sections below).
-4. **Document:** Update `docs/ROADMAP.md` and `docs/TECHNICAL.md` as needed. (`docs/PRD.md` and `docs/ADR.md` no longer exist — code is the source of truth.)
+4. **Document:** Update `docs/roadmap.json` and `docs/TECHNICAL.md` as needed. (`docs/PRD.md` and `docs/ADR.md` no longer exist — code is the source of truth.)
 5. **Write Tests:** Unit, integration (Testcontainers), UI (Playwright + screenshots).
    a. Frontend: prefer MSW over live backends (see `frontend/FRONTEND.md` for Playwright + MSW setup).
    b. Seed order: user-service before food-service (gRPC dependency).

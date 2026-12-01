@@ -406,7 +406,7 @@ New eateries won't appear on the map until `eateries_bbox` expires (up to 10 min
 `SecurityConfig` is `anyExchange().permitAll()` plus a JWT resource server (needed for `TokenRelayFilter`). Nothing is *rejected*. Enforcement is indirect: controllers declare `@RequestHeader("X-User-Id")` and fail with 400 if absent. Consequence: **services `:8082`/`:8083`/`:9092`/`:9093` must never be internet-reachable**, or anyone can forge `X-User-Id`. In K8s, pair with NetworkPolicy; at minimum bind them to loopback/local.
 
 ### 9.8 Error responses are plain strings
-`GlobalHttpExceptionHandler` returns `ResponseEntity<String>` — so no security headers, no content negotiation, no machine-readable error shape. `ProblemDetail` (RFC 9457, built into Spring) is the upgrade path. See `docs/ROADMAP.md`.
+`GlobalHttpExceptionHandler` returns `ResponseEntity<String>` — so no security headers, no content negotiation, no machine-readable error shape. `ProblemDetail` (RFC 9457, built into Spring) is the upgrade path. See `docs/roadmap.json`.
 
 ### 9.9 Flow docs forgot the second consumer
 `wtf.vote.cast` is consumed by **both** `user-service.wtf.vote-cast` and `food-service.wtf.vote-cast`. The food-service one maintains `FoodEntry.upvoteCount/downvoteCount`.
