@@ -3,7 +3,80 @@
 ## ✅ Done
 
 ### OneMap Integration (Search Augmentation)
-Backend OneMap client + service + controller (search combined, dedup by name, geocode on create). Frontend autocomplete in StepEatery and homepage SearchBar. Flyway migrations, DB trigger, EateryTypeController, API spec.
+Backend OneMap client + service + controller (search combined, dedup by name, geocode on create). Frontend autocomplete in StepEatery and homepage SearchBar. DB trigger, EateryTypeController, API spec.
+
+### AI Assistant extracted to its own service
+`ai-service` (:8084) — Spring AI + DeepSeek, SSE streaming, `@Tool` gRPC calls into food-service. Supersedes the "keep it in food-service" decision below.
+
+### Three-level caching + gRPC batching
+Bbox bucketing, per-entry confidence cache, `getUserWtfScoreBatch` / `getUserDetailsBatch` in `ConfidenceAlgorithm` and `FoodEntryService`. See `docs/TECHNICAL.md` §6.
+
+---
+
+## 🧭 Backlog — 2026-11 Wishlist (triaged)
+
+Legend: **🔴 high leverage** (unblocks/measures everything else) · **🟡 worth doing** · **🟢 later / nice-to-have** · **⚠️ do with care** (interacts badly with something else)
+
+Guiding principle for this project: *it is a learning sandbox, so breadth is the point — but measure before you optimise, and finish one vertical slice at a time.* Many items below are only worth it **because** they teach a concept; that is a legitimate reason here.
+
+### Phase 0 — Foundation (do these first)
+
+| Item | Verdict | Notes |
+|---|---|---|
+| **Observability & distributed tracing** (Prometheus → Grafana; Tempo; Loki) | 🔴 | Highest ROI on the whole list. You already expose `/actuator/prometheus` on every service. Add Micrometer Tracing + OpenTelemetry → Tempo, Loki + promtail for logs, Grafana for dashboards. **Everything below becomes measurable**, including "did the cache actually help?" |
+| **Deterministic package/CVE guardrails** | 🔴 | The deterministic, centralised answer is **OSV-Scanner** (`osv-scanner` uses the OSV database, handles Gradle locks, npm lockfiles *and* container images) + **Trivy** for images. Run in CI, fail on HIGH+. Add **Renovate** (or Dependabot) with pinned versions, and keep the "no `^`/`~`" rule from AGENTS.md. This is exactly the deterministic check you were reaching for. |
+| **OpenAPI → TypeScript at compile time** | 🔴 | Best idea on the list. `openapi-typescript` (types only) or `orval` (types + typed TanStack Query hooks). CI generates types from `docs/api-spec.yaml`, then `tsc --noEmit` fails on drift; add `git diff --exit-code` to catch a stale committed spec. This makes the contract *actually* enforced rather than aspirational. |
+| **Tests deterministic before commit** | 🟡 | Keep fast unit tests on pre-commit, put integration/Testcontainers + Playwright on pre-push (your AGENTS.md already does compile+typecheck there). Add `--fail-fast` and pin DB/container versions so runs are reproducible. |
+
+### Phase 1 — Correctness (fix the lies in the current design)
+
+| Item | Verdict | Notes |
+|---|---|---|
+| **Idempotency: Redis vs Postgres** | 🟡 ⚠️ | Postgres is the correct source of truth: an `processed_events` row written **inside the same transaction** as the state change = at-most-once. Redis `SETNX` is only a fast pre-check. Your current version has a lost-event window (see TECHNICAL §9.4). Also: only **mutating** endpoints need it — vote, submit, flag, and any client-retried POST. Add an `Idempotency-Key` header for HTTP-level retries. GETs never need it. |
+| **Cache stampede** | 🟡 | Three escalating fixes: ① `@Cacheable(sync = true)` — one line, one JVM; ② Redis `SETNX` distributed lock + double-checked read (you already have the primitive); ③ probabilistic early refresh (XFetch) so keys don't expire in lockstep. Prove it with the existing k6 script: hammer one eatery id with a 5 s TTL, count DB/gRPC calls before and after. Great portfolio artefact. |
+| **Cache less, not more** | 🔴 (agree) | Your instinct is right. Caching is a complexity multiplier: every extra `@CacheEvict` is a correctness bug waiting to happen. Keep caching to the three genuinely hot reads (bbox, entry confidence, and *if you fix it* WTF). Let search be DB. Delete `user_wtf` evictions until something populates it. |
+| **Standard error envelope → `ProblemDetail`** | 🟡 | You were thinking of **RFC 9457 — Problem Details for HTTP APIs**; Spring has first-class `ProblemDetail` + `ErrorResponse`. It is a **breaking API change**: update `docs/api-spec.yaml` and the frontend error handling in the same PR. Do it *before* the OpenAPI→TS pipeline so the generated types capture it. |
+
+### Phase 2 — Scale & security (the K8s phase)
+
+| Item | Verdict | Notes |
+|---|---|---|
+| **Multiple instances per service in Minikube** | 🟡 | Low friction because the services are already stateless: JWT (no sessions), Redis (shared cache + rate limiter), RabbitMQ (competing consumers). Gotchas: gRPC **client-side load balancing** needs a headless Service (or `dns:///` + round_robin); Postgres/MinIO need PVCs; in-flight SSE (`/api/chat`) needs graceful shutdown. |
+| **Certificates for services** | ⚠️ | This is the real fix for your `X-User-Id` trust hole (TECHNICAL §9.7). Split it: **(a)** TLS at the gateway (cheap, correct for a demo); **(b)** **mTLS** between services via cert-manager + trust-manager — real, but the most painful item here; **(c)** SPIFFE/SPIRE — overkill. Pair (b) with NetworkPolicies. Suggest (a) now, (b) in this phase. |
+| **DB single-leader replication** | ⚠️ | Genuinely interesting (streaming replication + read replicas), but it fights your read-heavy cache: replication lag makes "vote then immediately see the new count" flaky. JPA read/write splitting needs `AbstractRoutingDataSource` or a library. Do it **after** observability so you can *see* the lag, and accept eventual consistency explicitly. |
+| **SonarQube** | 🟢 | Cheap via docker-compose, but with ~6 k lines it will mostly report style nits. Lower effort alternative with better signal: **SpotBugs + Error Prone** (Java) and the existing ESLint. Add SonarQube once the platform stack exists anyway. |
+
+### Phase 3 — Breadth / experiments
+
+| Item | Verdict | Notes |
+|---|---|---|
+| **RabbitMQ → Kafka** | 🟢 ⚠️ | Fine as a learning exercise, but be honest about the trade: Kafka loses your neat per-routing-key topology and DLX ergonomics; you gain partitions, replay, consumer groups, and retention. Your idempotency design transfers unchanged (still at-least-once). Best framing: **don't replace — add a Kafka path behind a Spring profile**, benchmark both, and write up the comparison. That makes it a portfolio story, not just a swap. |
+| **WebSockets for live voting** | 🟢 | Design already sketched in `docs/live-voting-updates.md` (STOMP deps are installed). ⚠️ Couples to Phase 2: with multiple instances you need a broker relay (RabbitMQ STOMP plugin) or Redis pub/sub, otherwise clients on node A miss votes on node B. Worth it, but only after multi-instance. |
+| **Load & durability tests + Chaos Mesh** | 🔴 | Strongest narrative on the list. Pair with idempotency: kill user-service mid-consumption and prove no double-count; partition the network and prove DLX catches poison messages. k6 scaffolding already exists in `backend/k6/`. |
+| **Frontend: flicker + global state bloat** | 🟡 | Flicker is almost always unstable TanStack Query keys (new object identity per render), `isLoading` treated like `isFetching`, or images without dimensions. Fix: stabilise keys, `placeholderData: keepPreviousData`, reserve layout space. For state: TanStack Query owns *server* state, Zustand should shrink to map camera + modal flags (ADR-002 already says this — enforce it). |
+| **Package upgrades** | 🟡 | Do it with Renovate + OSV-Scanner rather than by hand. Note you are on Spring Boot 4.0.x / Java 25 — bleeding edge, so expect churn; pin and upgrade in small batches with tests green. |
+
+### Suggested order (why)
+
+```
+0. Observability + tracing      ← nothing else can be evaluated without it
+   CVE + OpenAPI→TS guardrails  ← makes later refactors safe
+1. Idempotency (Postgres)       ← correctness of the event flow
+   Cache trim + stampede fix    ← correctness + the perf story
+   ProblemDetail                ← locks the API contract before codegen
+2. Multi-instance K8s           ← forces you to confront shared state
+   TLS → mTLS + NetworkPolicy   ← closes the X-User-Id trust hole
+   DB replication               ← consistency/lag trade-offs, once visible
+3. Kafka (side-by-side)         ← comparison piece
+   WebSockets                   ← needs the multi-instance plumbing
+   Chaos + load tests           ← proves the whole thing
+```
+
+### Explicitly deferred / reconsidered
+
+- **Rewriting all architecture docs now** — skipped deliberately. `docs/TECHNICAL.md` has been re-verified, but Kafka/mTLS/ProblemDetail will invalidate chunks of it. Re-reconcile at the end of each phase instead.
+- **SonarQube before observability** — upside is small at this code size.
+- **DB replication before caching is trimmed** — you would be optimising a read path whose caching semantics are still wrong.
 
 ---
 
@@ -15,6 +88,11 @@ The frontend occasionally crashes with a React error about repeated `setState` c
 ---
 
 ## AI Assistant (Natural Language Query)
+
+> **Superseded (2026-11).** These decisions were made before implementation. What shipped is a
+> standalone `backend/ai-service` (:8084) using Spring AI + DeepSeek with SSE streaming and `@Tool`
+> gRPC calls into food-service — not the `food-service`-embedded, structured-JSON-action design below.
+> Kept for the reasoning trail; see `docs/TECHNICAL.md` §2.11 for what actually exists.
 
 ### Grill-Me Q&A (2026-05-24)
 
