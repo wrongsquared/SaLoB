@@ -414,5 +414,5 @@ Older notes said "should switch to `getUserWtfScoreBatch`". It is implemented in
 ### 9.12 The frontend has no chat UI
 `ai-service` exposes `POST /api/chat/stream` (SSE) and the gateway routes `/api/chat/**`, but nothing in `frontend/src` calls it. It is reachable only via curl/Postman right now.
 
-### 9.13 Two sources of API truth
-`docs/api-spec.yaml` is a **hand-written** OpenAPI 3.0.3 document. Separately, springdoc generates a live spec from annotations at `/v3/api-docs` on each service. They are not synchronised and already differ (e.g. the hand-written spec documents endpoints that have no producer, and the live one includes `/swagger-ui` plumbing). Pick one as authoritative before doing the OpenAPI→TypeScript codegen.
+### 9.13 Two sources of API truth → resolved
+`docs/api-spec.yaml` (hand-written) has been **deleted**. springdoc 3.0.2 is on the classpath of user-, food- and ai-service, so the live spec at `/v3/api-docs` is now the single source of truth. Committed snapshots will live in `contracts/<service>/openapi.json`.
