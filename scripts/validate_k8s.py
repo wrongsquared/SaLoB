@@ -27,14 +27,24 @@ def main() -> int:
         return 1
 
     with tempfile.TemporaryDirectory(prefix="salob-k8s-") as tmp:
-        dst = Path(tmp) / "k8s"
+        # Mirror the repo layout so kustomization paths like
+        # ../../observability/... resolve inside the temp tree.
+        backend = Path(tmp) / "backend"
+        dst = backend / "k8s"
         shutil.copytree(K8S, dst)
+        shutil.copytree(ROOT / "backend" / "observability", backend / "observability")
         # secretGenerator requires these files at render time.
         for example in dst.glob("*/.env.example"):
             shutil.copy(example, example.with_name(".env"))
 
         result = subprocess.run(
-            ["kubectl", "kustomize", str(dst)],
+            [
+                "kubectl",
+                "kustomize",
+                "--load-restrictor",
+                "LoadRestrictionsNone",
+                str(dst),
+            ],
             capture_output=True,
             text=True,
         )
@@ -45,7 +55,12 @@ def main() -> int:
         rendered = result.stdout
         missing_kinds = [
             kind
-            for kind in ("kind: Deployment", "kind: Service", "kind: Secret")
+            for kind in (
+                "kind: Deployment",
+                "kind: Service",
+                "kind: Secret",
+                "kind: DaemonSet",
+            )
             if kind not in rendered
         ]
         if missing_kinds:
@@ -57,6 +72,21 @@ def main() -> int:
         for service in SERVICES:
             if f"name: {service}" not in rendered:
                 print(f"k8s-render: missing {service}", file=sys.stderr)
+                return 1
+
+        for component in (
+            "prometheus",
+            "grafana",
+            "loki",
+            "tempo",
+            "kafka-exporter",
+            "promtail",
+        ):
+            if f"name: {component}" not in rendered:
+                print(
+                    f"k8s-render: missing observability component {component}",
+                    file=sys.stderr,
+                )
                 return 1
 
         print(f"k8s-render ok ({len(rendered.splitlines())} lines)")

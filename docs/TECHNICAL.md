@@ -384,33 +384,58 @@ See §2.7. Vote row + count both change; only the vote row is synchronous (count
 
 ### 8.1 Observability
 
+There are two deployments of the same stack, sharing the config files in
+`backend/observability/`:
+
+**Host dev (`docker compose`, services via `./gradlew bootRun`)**
+
 - **Metrics** — every service exposes `/actuator/prometheus`. Prometheus scrapes
-  them at `host.docker.internal:8081..8084` (services run via `./gradlew bootRun`
-  on the host), plus kafka-exporter on `:9308`. HTTP histograms are enabled so
-  Grafana can compute p95.
+  them at `host.docker.internal:8081..8084`, plus kafka-exporter on `:9308`.
+  HTTP histograms are enabled so Grafana can compute p95.
 - **Traces** — Boot 4 auto-configuration lives in
   `spring-boot-micrometer-tracing-opentelemetry` (not the raw Micrometer bridge).
   Services use `micrometer-tracing-bridge-otel` + `opentelemetry-exporter-otlp`
   and export OTLP/HTTP to Tempo at `http://localhost:4318/v1/traces`, sampling 1.0.
+- **Logs** — each service writes ECS JSON to `logs/<service>.log`. Promtail tails
+  those directories into Loki; `traceId`/`spanId` are MDC fields on every line,
+  and Grafana links a log line to its Tempo trace.
+- **Ports** — Grafana `:3001`, Prometheus `:9090`, Loki `:3100`, Tempo
+  `:3200`/`:4318`, kafka-exporter `:9308`, Kafka host listener `:9094`
+  (`:9092` is user-service gRPC), ai-service gRPC `:9091`. Observability UIs and
+  exporters bind to `127.0.0.1`; Grafana's example credentials are dev-only.
+
+**Minikube (`backend/k8s/observability`)**
+
+- Prometheus, Grafana, Loki, Tempo, kafka-exporter and Promtail are Deployments/
+  DaemonSet + Services in the `default` namespace. Prometheus scrapes the app
+  Services at `:8080` and the observability Services by name.
+- Services export to `http://tempo:4318/v1/traces` and emit ECS JSON on stdout
+  (`LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`). Promtail reads `/var/log/pods` and
+  pushes to `http://loki:3100`.
+- Grafana is a NodePort on `:30030`; Prometheus is ClusterIP (use
+  `kubectl port-forward svc/prometheus 9090:9090`).
+- kafka-exporter targets the host Kafka Minikube listener
+  (`host.minikube.internal:9095`). If Kafka moves in-cluster, change it to
+  `kafka:29092`.
+- Apply with
+  `kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -`;
+  the shared config files live outside the kustomization root.
+- Storage is `emptyDir`, so telemetry is lost when a pod restarts. That is fine
+  for Minikube but not durable.
+
+**Shared**
+
 - **Kafka** — the hand-built `KafkaConfig` adds `MicrometerProducerListener` /
   `MicrometerConsumerListener` and enables observations on `KafkaTemplate` and
   the listener containers. That is what links the producer and consumer spans
   into one trace and emits `kafka_consumer_*` / `kafka_producer_*` metrics.
   kafka-exporter supplies `kafka_consumergroup_lag`.
-- **Logs** — each service writes ECS JSON to `logs/<service>.log`. Promtail tails
-  those directories into Loki; `traceId`/`spanId` are MDC fields on every line,
-  and Grafana links a log line to its Tempo trace.
 - **Dashboards** — `backend/observability/grafana/dashboards/salob-observability.json`
   is provisioned with datasources; open *Dashboards → SaLoB*.
-- **Ports** — Grafana `:3001`, Prometheus `:9090`, Loki `:3100`, Tempo
-  `:3200`/`:4318`, kafka-exporter `:9308`, Kafka host listener `:9094`
-  (`:9092` is user-service gRPC), ai-service gRPC `:9091`. Observability UIs and
-  exporters bind to `127.0.0.1`; Grafana's example credentials are dev-only.
 - **Limitations** — gRPC calls (food → user, ai → food) are not yet linked into
   the caller's trace (no gRPC OTel instrumentation); OTLP log export is disabled
   in favour of Loki/promtail; Promtail is upstream EOL (Grafana Alloy is the
-  successor); scrape targets assume host-run services, so K8s needs its own
-  ServiceMonitor/OTLP endpoint overrides.
+  successor); Minikube storage is ephemeral.
 
 ---
 

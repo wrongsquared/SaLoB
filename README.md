@@ -110,24 +110,33 @@ minikube image load user-service:1.0
 
 # 3. Secrets + manifests
 cp backend/k8s/user-service/.env.example backend/k8s/user-service/.env
-kubectl apply -k backend/k8s
+cp backend/k8s/observability/.env.example backend/k8s/observability/.env
+# Shared Loki/Tempo/Grafana configs live in backend/observability, so kustomize
+# needs the load-restrictor flag. `kubectl apply -k` does not expose it.
+kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -
 
 # 4. Static :1.0 tag -> force a new pod
 kubectl rollout restart deployment/user-service
 kubectl rollout status deployment/user-service
+
+# 5. Grafana
+minikube service grafana
+# or: http://$(minikube ip):30030
 ```
 
 Notes:
 
 - `imagePullPolicy: Never` means `docker build` alone is not enough for
   Minikube; use `minikube image load` or build inside `minikube docker-env`.
-- `kubectl apply -k` updates Secrets but does not restart pods; restart the
+- Applying manifests updates Secrets but does not restart pods; restart the
   deployment after `.env` changes.
 - Kafka exposes a Minikube listener on `host.minikube.internal:9095`; host-run
   services use `localhost:9094`.
-- The LGTM observability stack is **not deployed in-cluster yet**; k8s pods set
-  `MANAGEMENT_TRACING_ENABLED=false` to avoid failed exports. See
-  `backend/AGENTS.md` and `docs/TECHNICAL.md §8.1`.
+- The in-cluster stack lives in `backend/k8s/observability`: Prometheus,
+  Grafana, Loki, Tempo, kafka-exporter and a Promtail DaemonSet. Services send
+  OTLP to `http://tempo:4318/v1/traces`; Promtail reads `/var/log/pods`.
+  Storage is `emptyDir` (ephemeral), which is fine for Minikube but not
+  durable. See `backend/AGENTS.md` and `docs/TECHNICAL.md §8.1`.
 
 ## Verify before pushing
 

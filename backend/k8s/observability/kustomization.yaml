@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - prometheus.yaml
+  - grafana.yaml
+  - loki.yaml
+  - tempo.yaml
+  - kafka-exporter.yaml
+  - promtail.yaml
+
+# The shared Loki/Tempo/Grafana files live in backend/observability so Compose
+# and K8s have one source of truth. Kustomize therefore needs:
+#   kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=prometheus-k8s.yml
+  - name: loki-config
+    files:
+      - loki-config.yaml=../../observability/loki/loki-config.yaml
+  - name: tempo-config
+    files:
+      - tempo.yaml=../../observability/tempo/tempo.yaml
+  - name: promtail-config
+    files:
+      - promtail-config.yaml=promtail-k8s.yaml
+  - name: grafana-datasources
+    files:
+      - datasources.yaml=../../observability/grafana/provisioning/datasources/datasources.yaml
+  - name: grafana-dashboard-provider
+    files:
+      - dashboards.yaml=../../observability/grafana/provisioning/dashboards/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - salob-observability.json=../../observability/grafana/dashboards/salob-observability.json
+
+secretGenerator:
+  - name: grafana-admin
+    envs:
+      - .env

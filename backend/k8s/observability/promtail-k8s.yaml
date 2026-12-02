@@ -1,0 +1,41 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # Promtail's pod role sets __path__ to the containerd log files under
+  # /var/log/pods/<namespace>_<pod>_<uid>/<container>/*.log.
+  - job_name: kubernetes-pods
+    kubernetes_sd_configs:
+      - role: pod
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_node_name]
+        target_label: __host__
+      - action: labelmap
+        regex: __meta_kubernetes_pod_label_(.+)
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_container_name]
+        target_label: container
+    pipeline_stages:
+      # This Minikube profile uses the Docker runtime, so /var/log/pods lines
+      # are Docker JSON. On a containerd cluster, replace with `- cri: {}`.
+      - docker: {}
+      - json:
+          expressions:
+            level: log.level
+            trace_id: traceId
+            span_id: spanId
+      - labels:
+          level:
+      - structured_metadata:
+          trace_id:
+          span_id:

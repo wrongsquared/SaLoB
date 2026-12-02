@@ -39,10 +39,10 @@ Check this table before adding a service, dependency or tool.
 | `user-service` | 8082 HTTP, 9092 gRPC | |
 | `food-service` | 8083 HTTP, 9093 gRPC | |
 | `ai-service` | 8084 HTTP, 9091 gRPC | K8s uses `GRPC_PORT=9090` (`backend/k8s/ai-service`) |
-| Grafana | 3001 | UI (container listens on 3000) |
-| Prometheus | 9090 | |
-| Loki | 3100 | HTTP push/query |
-| Tempo | 3200 HTTP, 4317 OTLP/gRPC, 4318 OTLP/HTTP | |
+| Grafana | 3001 host, 30030 Minikube NodePort | UI (container listens on 3000) |
+| Prometheus | 9090 host; ClusterIP `prometheus:9090` in K8s | use `kubectl port-forward` in Minikube |
+| Loki | 3100 host; Service `loki:3100` in K8s | HTTP push/query |
+| Tempo | 3200 HTTP, 4317 OTLP/gRPC, 4318 OTLP/HTTP | host + in-cluster Service `tempo` |
 | kafka-exporter | 9308 | |
 | Kafka | 9094 host, 9095 Minikube | host PLAINTEXT 9094; pods use `host.minikube.internal:9095`; `kafka:29092` in-network; controller 9093 is container-internal |
 | kafka-ui | 8085 | |
@@ -77,8 +77,12 @@ MinIO stay on all interfaces because the Minikube workflow reaches them through
 Compose + host `bootRun` is the primary dev path. Minikube is secondary; the
 image/rollout workflow and current gaps live in `backend/AGENTS.md`.
 
-- Observability is host-only right now. In-cluster pods have
-  `MANAGEMENT_TRACING_ENABLED=false` until Tempo exists in-cluster.
+- Observability is deployed in-cluster by `backend/k8s/observability`
+  (Prometheus, Grafana, Loki, Tempo, kafka-exporter, Promtail). Services send
+  OTLP to `http://tempo:4318/v1/traces` and Promtail reads `/var/log/pods`.
+- Because shared configs live in `backend/observability`, apply with:
+  `kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -`
+  (`kubectl apply -k` cannot pass that flag).
 - Any port or Compose change must be mirrored in `backend/k8s/*/.env.example`
   and the port table above.
 - Render manifests with `python3 scripts/validate_k8s.py`; never commit

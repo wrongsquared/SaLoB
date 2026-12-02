@@ -46,7 +46,9 @@ minikube image load <service>:1.0
 
 # 4. secrets + manifests
 cp backend/k8s/<service>/.env.example backend/k8s/<service>/.env
-kubectl apply -k backend/k8s
+cp backend/k8s/observability/.env.example backend/k8s/observability/.env
+# Shared configs live in backend/observability; kustomize needs the flag.
+kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -
 
 # 5. static :1.0 tag -> force a new pod
 kubectl rollout restart deployment/<service>
@@ -55,12 +57,19 @@ kubectl rollout status deployment/<service>
 
 - `imagePullPolicy: Never` means `docker build` alone is **not** enough;
   `minikube image load` (or building inside `minikube docker-env`) is required.
-- `kubectl apply -k` updates Secrets, but pods do not restart on Secret changes.
+- Applying manifests updates Secrets, but pods do not restart on Secret changes.
   Restart the deployment after env changes.
 - Render/validate manifests with `python3 scripts/validate_k8s.py`. It copies
   `.env.example` files into a temp tree, so it never creates real secrets.
-- There is no in-cluster LGTM stack yet. Do not claim K8s observability; see
-  `docs/TECHNICAL.md §8.1`.
+- In-cluster observability lives in `backend/k8s/observability`: Prometheus,
+  Grafana (NodePort `30030`), Loki, Tempo, kafka-exporter and Promtail.
+  Services export OTLP to `http://tempo:4318/v1/traces`; Promtail reads
+  `/var/log/pods`. Storage is `emptyDir`, so it is ephemeral.
+- `kafka-exporter` targets the host Kafka Minikube listener
+  (`host.minikube.internal:9095`). If Kafka moves in-cluster, change it to
+  `kafka:29092`.
+- Inspect with `kubectl get pods`, `kubectl logs`, and
+  `minikube service grafana` (or `kubectl port-forward svc/prometheus 9090:9090`).
 
 ## Tests
 
