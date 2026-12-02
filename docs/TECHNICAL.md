@@ -400,7 +400,7 @@ See §2.7. Vote row + count both change; only the vote row is synchronous (count
   and Grafana links a log line to its Tempo trace.
 - **Dashboards** — `backend/observability/grafana/dashboards/salo-observability.json`
   is provisioned with datasources; open *Dashboards → SaLoB*.
-- **Ports** — Grafana `:3000`, Prometheus `:9090`, Loki `:3100`, Tempo
+- **Ports** — Grafana `:3001`, Prometheus `:9090`, Loki `:3100`, Tempo
   `:3200`/`:4318`, kafka-exporter `:9308`, Kafka host listener `:9094`
   (`:9092` is user-service gRPC), ai-service gRPC `:9091`.
 - **Limitations** — gRPC calls (food → user, ai → food) are not yet linked into

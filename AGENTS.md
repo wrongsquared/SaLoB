@@ -26,6 +26,47 @@
    d. PR describes changes, rationale, context.
    e. Use subagent for PR review (quality, architecture, API contract).
 
+## Ports (host)
+
+Services, infra and tools all share the host network namespace in local dev
+(`./gradlew bootRun` + `docker compose`), so **every host port must be unique**.
+Check this table before adding a service, dependency or tool.
+
+| Component | Host port(s) | Notes |
+|---|---|---|
+| `frontend` (Vite) | 3000 | `npm run dev` |
+| `api-gateway` | 8081 | HTTP |
+| `user-service` | 8082 HTTP, 9092 gRPC | |
+| `food-service` | 8083 HTTP, 9093 gRPC | |
+| `ai-service` | 8084 HTTP, 9091 gRPC | K8s uses `GRPC_PORT=9090` (`backend/k8s/ai-service`) |
+| Grafana | 3001 | UI (container listens on 3000) |
+| Prometheus | 9090 | |
+| Loki | 3100 | HTTP push/query |
+| Tempo | 3200 HTTP, 4317 OTLP/gRPC, 4318 OTLP/HTTP | |
+| kafka-exporter | 9308 | |
+| Kafka | 9094 | host PLAINTEXT; `kafka:29092` in-network; controller 9093 is container-internal |
+| kafka-ui | 8085 | |
+| PostgreSQL | 5433 user, 5434 food | |
+| Redis | 6380 gateway, 6381 user, 6382 food | |
+| MinIO | 9000 API, 9001 console | |
+
+**Rules**
+
+- Never reuse a host port. Two components listening on the same host port is a
+  startup failure (or, worse, one silently serves the other's traffic).
+- Prefer unused ranges for new host ports: **8090–8099** (HTTP),
+  **9190–9199** (gRPC), **9400–9499** (exporters/tools).
+- Container-internal ports can stay conventional; only the `ports:` mapping is
+  global. A service may listen on `:9092` inside its container while the host
+  maps it to `:9094`.
+- When conventions collide (Kafka vs gRPC `9092`, Grafana vs Vite `3000`), move
+  the infrastructure/tool port, not an established application port.
+- After changing ports, update: `docker-compose.yaml`, the relevant
+  `.env.example` (local **and** `backend/k8s`), `README.md`, `docs/TECHNICAL.md`,
+  and this table.
+- Verify with `ss -ltn` and `(cd backend && docker compose config -q)` before
+  claiming success.
+
 ## Security
 - OWASP Top 10 awareness.
 - Pin npm packages to exact versions (no `^`/`~`).

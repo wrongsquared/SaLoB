@@ -51,7 +51,7 @@ kafka-exporter.
 
 | UI | URL | Notes |
 |---|---|---|
-| Grafana | http://localhost:3000 | admin credentials from `backend/observability/.env` |
+| Grafana | http://localhost:3001 | admin credentials from `backend/observability/.env` |
 | Prometheus | http://localhost:9090 | targets: Status → Targets |
 | Tempo | http://localhost:3200 | OTLP HTTP ingest on `:4318` |
 | Loki | http://localhost:3100 | logs |
