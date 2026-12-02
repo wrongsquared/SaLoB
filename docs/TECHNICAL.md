@@ -222,8 +222,10 @@ Contracts: `eatery.proto`, `foodEntry.proto`. Servers: `food-service/.../EateryG
 
 ### 3.4 Events (Kafka)
 
-Broker: single-node KRaft at `localhost:9094` (host port; `:9092` is reserved for
-user-service gRPC). Topic names are shared in
+Broker: single-node KRaft on three listeners: host `localhost:9094`, Minikube
+pods `host.minikube.internal:9095`, in-network containers `kafka:29092`
+(`:9092` is reserved for user-service gRPC). Data lives in the `kafka_data`
+volume (`KAFKA_LOG_DIRS=/var/lib/kafka/data`). Topic names are shared in
 `shared-proto/.../proto/common/KafkaTopics.java`.
 
 | Topic | Consumer group | Consumer action |

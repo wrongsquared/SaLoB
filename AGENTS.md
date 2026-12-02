@@ -44,7 +44,7 @@ Check this table before adding a service, dependency or tool.
 | Loki | 3100 | HTTP push/query |
 | Tempo | 3200 HTTP, 4317 OTLP/gRPC, 4318 OTLP/HTTP | |
 | kafka-exporter | 9308 | |
-| Kafka | 9094 | host PLAINTEXT; `kafka:29092` in-network; controller 9093 is container-internal |
+| Kafka | 9094 host, 9095 Minikube | host PLAINTEXT 9094; pods use `host.minikube.internal:9095`; `kafka:29092` in-network; controller 9093 is container-internal |
 | kafka-ui | 8085 | |
 | PostgreSQL | 5433 user, 5434 food | |
 | Redis | 6380 gateway, 6381 user, 6382 food | |
@@ -71,6 +71,32 @@ MinIO stay on all interfaces because the Minikube workflow reaches them through
   and this table.
 - Verify with `ss -ltn` and `(cd backend && docker compose config -q)` before
   claiming success.
+
+## Kubernetes (secondary)
+
+Compose + host `bootRun` is the primary dev path. Minikube is secondary; the
+image/rollout workflow and current gaps live in `backend/AGENTS.md`.
+
+- Observability is host-only right now. In-cluster pods have
+  `MANAGEMENT_TRACING_ENABLED=false` until Tempo exists in-cluster.
+- Any port or Compose change must be mirrored in `backend/k8s/*/.env.example`
+  and the port table above.
+- Render manifests with `python3 scripts/validate_k8s.py`; never commit
+  `backend/k8s/*/.env`.
+
+## Deterministic checks
+
+Agents forget; hooks do not. Before claiming done:
+
+- `pre-commit run --all-files`
+- `pre-commit run --hook-stage pre-push --all-files` (compile, OpenAPI drift,
+  `tsc`, k8s render)
+- `(cd backend && docker compose config -q)`
+- `python3 scripts/validate_k8s.py`
+- targeted tests for every changed service
+
+CI is the final backstop. Do not use `git commit --no-verify` or
+`git push --no-verify`.
 
 ## Security
 - OWASP Top 10 awareness.

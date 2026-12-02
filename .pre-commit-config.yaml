@@ -98,6 +98,15 @@ repos:
         language: system
         files: ^(docs/roadmap\.json|scripts/validate_roadmap\.py)$
 
+      - id: k8s-render
+        name: k8s-render
+        description: "Render backend/k8s with example env files in a temp copy"
+        entry: python3 scripts/validate_k8s.py
+        language: system
+        pass_filenames: false
+        files: ^(backend/k8s/.*|scripts/validate_k8s\.py)$
+        stages: [pre-push]
+
       - id: frontend-format
         name: frontend-format (prettier)
         description: "Format frontend sources with Prettier"

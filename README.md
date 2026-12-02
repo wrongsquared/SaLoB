@@ -96,6 +96,39 @@ npx playwright test
 
 Frontend tests use MSW — no backend required.
 
+## Kubernetes (Minikube, secondary)
+
+Compose + host `bootRun` is the primary workflow. The Minikube path is:
+
+```bash
+# 1. Jar + image per service (context = service directory)
+(cd backend/user-service && ./gradlew bootJar)
+docker build -t user-service:1.0 backend/user-service
+
+# 2. Make the image visible to the Minikube node
+minikube image load user-service:1.0
+
+# 3. Secrets + manifests
+cp backend/k8s/user-service/.env.example backend/k8s/user-service/.env
+kubectl apply -k backend/k8s
+
+# 4. Static :1.0 tag -> force a new pod
+kubectl rollout restart deployment/user-service
+kubectl rollout status deployment/user-service
+```
+
+Notes:
+
+- `imagePullPolicy: Never` means `docker build` alone is not enough for
+  Minikube; use `minikube image load` or build inside `minikube docker-env`.
+- `kubectl apply -k` updates Secrets but does not restart pods; restart the
+  deployment after `.env` changes.
+- Kafka exposes a Minikube listener on `host.minikube.internal:9095`; host-run
+  services use `localhost:9094`.
+- The LGTM observability stack is **not deployed in-cluster yet**; k8s pods set
+  `MANAGEMENT_TRACING_ENABLED=false` to avoid failed exports. See
+  `backend/AGENTS.md` and `docs/TECHNICAL.md §8.1`.
+
 ## Verify before pushing
 
 ```bash
