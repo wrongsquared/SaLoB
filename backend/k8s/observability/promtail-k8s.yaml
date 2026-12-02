@@ -25,6 +25,10 @@ scrape_configs:
         target_label: pod
       - source_labels: [__meta_kubernetes_pod_container_name]
         target_label: container
+      # Tempo's tracesToLogs mapping uses a `service` label; the services carry
+      # app=<service> in their pod labels.
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: service
     pipeline_stages:
       # This Minikube profile uses the Docker runtime, so /var/log/pods lines
       # are Docker JSON. On a containerd cluster, replace with `- cri: {}`.
