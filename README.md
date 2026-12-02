@@ -12,17 +12,18 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Backend | Java 25, Spring Boot 4, Spring Cloud Gateway |
 | Services | `user-service` (8082 / gRPC 9092), `food-service` (8083 / gRPC 9093), `ai-service` (8084), `api-gateway` (8081) |
 | Data | PostgreSQL + PostGIS, Redis ×3, Kafka, MinIO |
+| Observability | Prometheus, Grafana, Loki + Promtail, Tempo, kafka-exporter |
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
-See `docs/TECHNICAL.md` for architecture, data flows and algorithms.
+See `docs/roadmap.json` for current work and `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the source of truth.
 
 ## Quick start
 
 ```bash
 # 1. Env files (each service needs one)
 for d in backend/user-service backend/food-service backend/ai-service \
-         backend/api-gateway backend/minio; do
+         backend/api-gateway backend/minio backend/observability; do
   cp "$d/.env.example" "$d/.env"
 done
 
@@ -43,6 +44,43 @@ done
 
 First seed takes 30–60s per service.
 
+## Observability
+
+`docker compose up -d` also starts Prometheus, Grafana, Loki, Promtail, Tempo and
+kafka-exporter.
+
+| UI | URL | Notes |
+|---|---|---|
+| Grafana | http://localhost:3001 | admin credentials from `backend/observability/.env` |
+| Prometheus | http://localhost:9090 | targets: Status → Targets |
+| Tempo | http://localhost:3200 | OTLP HTTP ingest on `:4318` |
+| Loki | http://localhost:3100 | logs |
+| Kafka UI | http://localhost:8085 | topics, groups, messages |
+| kafka-exporter | http://localhost:9308/metrics | consumer lag |
+
+Open **Dashboards → SaLoB → SaLoB Observability** for scrape health, HTTP rate and
+p95, 5xx rate, JVM heap/GC, DB pool, and **Kafka consumer lag**. Use **Explore**:
+Tempo for traces, Loki for logs (log lines link to their trace ID).
+
+Every service exports:
+
+- metrics at `/actuator/prometheus` on its HTTP port (Prometheus scrapes
+  `host.docker.internal`, because services run on the host);
+- OTLP traces to `http://localhost:4318/v1/traces` (Tempo);
+- ECS JSON logs to `<service>/logs/<service>.log`, shipped by Promtail.
+
+A `POST /api/food-entries/submit` trace spans the food-service HTTP request, the
+Kafka `wtf.entry.created send` producer span, and the user-service
+`wtf.entry.created process` consumer span.
+
+Port notes: Kafka's host listener is **9094** (9092 is user-service gRPC);
+Prometheus owns **9090**, so ai-service gRPC is **9091**. Promtail is upstream
+EOL — Grafana Alloy is the successor if this outgrows dev.
+
+All observability UIs and exporters are bound to `127.0.0.1` only. Grafana's
+example credentials are dev-only; change them in `backend/observability/.env`
+if you ever widen the bind address.
+
 ## Testing
 
 ```bash
@@ -57,6 +95,52 @@ npx playwright test
 ```
 
 Frontend tests use MSW — no backend required.
+
+## Kubernetes (Minikube, secondary)
+
+Compose + host `bootRun` is the primary workflow. The Minikube path is:
+
+```bash
+# 1. Jar + image per service (context = service directory)
+(cd backend/user-service && ./gradlew bootJar)
+docker build -t user-service:1.0 backend/user-service
+
+# 2. Make the image visible to the Minikube node
+minikube image load user-service:1.0
+
+# 3. Secrets + manifests
+cp backend/k8s/user-service/.env.example backend/k8s/user-service/.env
+cp backend/k8s/observability/.env.example backend/k8s/observability/.env
+# Shared Loki/Tempo/Grafana configs live in backend/observability, so kustomize
+# needs the load-restrictor flag. `kubectl apply -k` does not expose it.
+kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -
+
+# 4. Static :1.0 tag -> force a new pod
+kubectl rollout restart deployment/user-service
+kubectl rollout status deployment/user-service
+
+# 5. Grafana
+minikube service grafana
+# or: http://$(minikube ip):30030
+```
+
+Notes:
+
+- `imagePullPolicy: Never` means `docker build` alone is not enough for
+  Minikube; use `minikube image load` or build inside `minikube docker-env`.
+- Applying manifests updates Secrets but does not restart pods; restart the
+  deployment after `.env` changes.
+- Kafka exposes a Minikube listener on `host.minikube.internal:9095`; host-run
+  services use `localhost:9094`.
+- The in-cluster stack lives in `backend/k8s/observability`: Prometheus,
+  Grafana, Loki, Tempo, kafka-exporter and a Promtail DaemonSet. Services send
+  OTLP to `http://tempo:4318/v1/traces`; Promtail reads `/var/log/pods`.
+  Storage is `emptyDir` (ephemeral), which is fine for Minikube but not
+  durable. See `backend/AGENTS.md` and the Observability section above.
+- Minikube + the host Compose stack is heavy. For a K8s run, stop the host
+  observability containers and give Minikube enough memory:
+  `(cd backend && docker compose stop grafana prometheus loki tempo promtail kafka-exporter)`
+  and `minikube start --memory=4096`.
 
 ## Verify before pushing
 

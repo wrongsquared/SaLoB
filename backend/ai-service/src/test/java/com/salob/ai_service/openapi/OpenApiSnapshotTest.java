@@ -1,5 +1,6 @@
 package com.salob.ai_service.openapi;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +48,8 @@ class OpenApiSnapshotTest {
 				? Path.of(outDir, "ai-service", "openapi.json")
 				: Path.of("..", "..", "contracts", "ai-service", "openapi.json").normalize();
 
+		assertThat(json).contains("\"ProblemDetail\"");
+		assertThat(json).contains("application/problem+json");
 		Files.createDirectories(out.getParent());
 		Files.writeString(out, json + "\n");
 	}

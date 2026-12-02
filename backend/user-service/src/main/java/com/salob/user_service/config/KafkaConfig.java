@@ -1,6 +1,8 @@
 package com.salob.user_service.config;
 
 import com.salob.proto.common.KafkaTopics;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -19,6 +21,8 @@ import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.MicrometerConsumerListener;
+import org.springframework.kafka.core.MicrometerProducerListener;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -37,23 +41,29 @@ public class KafkaConfig {
 	private String bootstrapServers;
 
 	@Bean
-	public ProducerFactory<String, Object> producerFactory() {
+	public ProducerFactory<String, Object> producerFactory(MeterRegistry meterRegistry) {
 		Map<String, Object> props = new HashMap<>();
 		props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
 		props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
 		props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
 		props.put(ProducerConfig.ACKS_CONFIG, "all");
 		props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
-		return new DefaultKafkaProducerFactory<>(props);
+		DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(props);
+		factory.addListener(new MicrometerProducerListener<>(meterRegistry));
+		return factory;
 	}
 
 	@Bean
-	public KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {
-		return new KafkaTemplate<>(producerFactory);
+	public KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory,
+			ObservationRegistry observationRegistry) {
+		KafkaTemplate<String, Object> template = new KafkaTemplate<>(producerFactory);
+		template.setObservationRegistry(observationRegistry);
+		template.setObservationEnabled(true);
+		return template;
 	}
 
 	@Bean
-	public ConsumerFactory<String, Object> consumerFactory() {
+	public ConsumerFactory<String, Object> consumerFactory(MeterRegistry meterRegistry) {
 		Map<String, Object> props = new HashMap<>();
 		props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
 		props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
@@ -61,7 +71,9 @@ public class KafkaConfig {
 		props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
 		props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
 		props.put(JsonDeserializer.TRUSTED_PACKAGES, TRUSTED_PACKAGES);
-		return new DefaultKafkaConsumerFactory<>(props);
+		DefaultKafkaConsumerFactory<String, Object> factory = new DefaultKafkaConsumerFactory<>(props);
+		factory.addListener(new MicrometerConsumerListener<>(meterRegistry));
+		return factory;
 	}
 
 	@Bean
@@ -73,10 +85,13 @@ public class KafkaConfig {
 
 	@Bean
 	public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(
-			ConsumerFactory<String, Object> consumerFactory, DefaultErrorHandler kafkaErrorHandler) {
+			ConsumerFactory<String, Object> consumerFactory, DefaultErrorHandler kafkaErrorHandler,
+			ObservationRegistry observationRegistry) {
 		var factory = new ConcurrentKafkaListenerContainerFactory<String, Object>();
 		factory.setConsumerFactory(consumerFactory);
 		factory.setCommonErrorHandler(kafkaErrorHandler);
+		factory.getContainerProperties().setObservationEnabled(true);
+		factory.getContainerProperties().setObservationRegistry(observationRegistry);
 		return factory;
 	}
 

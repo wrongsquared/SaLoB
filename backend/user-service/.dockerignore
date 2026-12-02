@@ -1,0 +1,6 @@
+# Keep only the executable Boot jar in the image (not the -plain.jar).
+build/libs/*-plain.jar
+
+# Never bake local secrets or runtime logs into the image.
+.env
+logs/

@@ -10,10 +10,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @Validated
 @RestController
@@ -23,12 +29,14 @@ public class FoodEntryController {
 
 	private final FoodEntryService foodEntryService;
 
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/historical-data/{foodEntryId}")
 	public ResponseEntity<FoodEntryHistoricalDTO> getFoodEntryHistoricalData(@Valid @PathVariable UUID foodEntryId,
 			@Valid @RequestParam Instant startDate, @RequestHeader(value = "X-User-Id", required = false) UUID userId) {
 		// startDate cannot be in the future
 		if (startDate.isAfter(Instant.now())) {
-			return ResponseEntity.badRequest().build();
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "startDate cannot be in the future");
 		}
 
 		// 1-year hard limit - clamp
@@ -40,12 +48,17 @@ public class FoodEntryController {
 		return ResponseEntity.ok(foodEntryDetailed);
 	}
 
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/{foodEntryId}/details")
 	public ResponseEntity<FoodEntryDetailedDTO> getFoodEntryDetails(@Valid @PathVariable UUID foodEntryId) {
 		FoodEntryDetailedDTO details = foodEntryService.getFoodEntryDetailed(foodEntryId);
 		return ResponseEntity.ok(details);
 	}
 
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail"))),
+			@ApiResponse(responseCode = "409", description = "Conflict", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/submit")
 	public ResponseEntity<Void> submitFoodEntry(@Valid @RequestHeader("X-User-Id") UUID id,
 			@RequestHeader(value = "Idempotency-Key", required = false) UUID idempotencyKey,
@@ -54,6 +67,8 @@ public class FoodEntryController {
 		return ResponseEntity.ok().build();
 	}
 
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/{foodEntryId}/vote")
 	public ResponseEntity<Void> castVote(@Valid @PathVariable UUID foodEntryId,
 			@Valid @RequestHeader("X-User-Id") UUID voterId, @Valid @RequestBody VoteRequest req) {
@@ -71,7 +86,8 @@ public class FoodEntryController {
 			@Valid @RequestParam double maxLat, @Valid @RequestParam double minLon,
 			@Valid @RequestParam double maxLon) {
 		if (minLat >= maxLat || minLon >= maxLon) {
-			return ResponseEntity.badRequest().build();
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"minLat must be less than maxLat and minLon must be less than maxLon");
 		}
 
 		List<FoodEntryMapDTO> entries = foodEntryService.findFoodEntriesWithinBounds(minLat, maxLat, minLon, maxLon);

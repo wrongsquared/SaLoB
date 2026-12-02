@@ -42,3 +42,31 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+          transport: http
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: logs/${spring.application.name}.log.%d{yyyy-MM-dd}.%i
+      max-file-size: 100MB
+      max-history: 7
+  structured:
+    format:
+      file: ecs

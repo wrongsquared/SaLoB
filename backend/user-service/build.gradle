@@ -62,6 +62,9 @@ dependencies {
 	implementation 'net.datafaker:datafaker:2.5.4'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'io.micrometer:micrometer-registry-prometheus'
+	implementation 'org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry'
+	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'org.postgresql:postgresql'
@@ -109,6 +112,9 @@ protobuf {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Keep test logs out of logs/ so Promtail never ships them and a bootRun
+	// JVM and a test JVM cannot rotate the same file.
+	systemProperty 'logging.file.name', "build/test-logs/${project.name}.log"
 }
 
 // Supply-chain determinism: gradle.lockfile + gradle/verification-metadata.xml

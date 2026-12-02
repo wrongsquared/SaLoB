@@ -18,6 +18,22 @@ spec:
           imagePullPolicy: Never # CRITICAL: Don't look online for this image
           ports: # Listening on
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
           envFrom:
             - secretRef:
                 name: api-gateway-secrets # Refers to kustomization yaml

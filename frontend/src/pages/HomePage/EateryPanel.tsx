@@ -82,6 +82,7 @@ export default function EateryPanel() {
       try {
         await reportMutation.mutateAsync(reportTarget.id);
       } catch (err) {
+        // 409 = this user already reported the eatery; fall through and mark it.
         if (!isAxiosError(err) || err.response?.status !== 409) return;
       }
       useMapStore.getState().markEateryReported(reportTarget.id);
