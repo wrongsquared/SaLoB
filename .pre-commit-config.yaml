@@ -107,6 +107,15 @@ repos:
         files: ^(backend/k8s/.*|scripts/validate_k8s\.py)$
         stages: [pre-push]
 
+      - id: k8s-env
+        name: k8s-env
+        description: "Check K8s .env.example files against application.yaml placeholders"
+        entry: python3 scripts/validate_k8s_env.py
+        language: system
+        pass_filenames: false
+        files: ^(backend/.*/src/main/resources/application\.yaml|backend/k8s/.*/\.env\.example|scripts/validate_k8s_env\.py)$
+        stages: [pre-push]
+
       - id: frontend-format
         name: frontend-format (prettier)
         description: "Format frontend sources with Prettier"

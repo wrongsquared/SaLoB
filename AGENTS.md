@@ -97,6 +97,7 @@ Agents forget; hooks do not. Before claiming done:
   `tsc`, k8s render)
 - `(cd backend && docker compose config -q)`
 - `python3 scripts/validate_k8s.py`
+- `python3 scripts/validate_k8s_env.py`
 - targeted tests for every changed service
 
 CI is the final backstop. Do not use `git commit --no-verify` or

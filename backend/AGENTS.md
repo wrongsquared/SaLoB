@@ -61,6 +61,10 @@ kubectl rollout status deployment/<service>
   Restart the deployment after env changes.
 - Render/validate manifests with `python3 scripts/validate_k8s.py`. It copies
   `.env.example` files into a temp tree, so it never creates real secrets.
+- Check env drift with `python3 scripts/validate_k8s_env.py`: it compares every
+  `${UPPER_SNAKE}` in `application.yaml` against `backend/k8s/<svc>/.env.example`.
+  This is what catches missing `AI_SERVICE_URI`, `GOOGLE_CLIENT_ID`,
+  `GOOGLE_PLACES_API_KEY`, etc. before a pod crash-loops.
 - In-cluster observability lives in `backend/k8s/observability`: Prometheus,
   Grafana (NodePort `30030`), Loki, Tempo, kafka-exporter and Promtail.
   Services export OTLP to `http://tempo:4318/v1/traces`; Promtail reads
