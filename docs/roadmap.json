@@ -102,7 +102,7 @@
       "phase": "phase-0",
       "verdict": "medium",
       "parent": "observability-tracing",
-      "notes": "README/TECHNICAL sections, .env.example updates, MANUAL_TODOS. Verified end-to-end: submit -> producer span -> consumer span in Tempo, lag in Prometheus, ECS logs in Loki."
+      "notes": "README/GOTCHAS sections, .env.example updates, MANUAL_TODOS. Verified end-to-end: submit -> producer span -> consumer span in Tempo, lag in Prometheus, ECS logs in Loki."
     },
     {
       "id": "k8s-observability-live-verify",
@@ -210,7 +210,7 @@
       "phase": "phase-0",
       "verdict": "low",
       "parent": "problem-detail",
-      "notes": "Update TECHNICAL \u00a79.8, FRONTEND error convention, README and roadmap. Document the SSE exception, traceId extension, and the breaking-change window."
+      "notes": "Update GOTCHAS, FRONTEND error convention, README and roadmap. Document the SSE exception, traceId extension, and the breaking-change window."
     },
     {
       "id": "multi-instance-k8s",

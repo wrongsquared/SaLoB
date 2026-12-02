@@ -8,7 +8,7 @@
    c. Frontend → `frontend/FRONTEND.md` + `docs/moodboard`. Backend → `backend/BACKEND.md`.
    d. **Parallelism:** Consider whether the plan can use subagents (Task tool) for independent workstreams (e.g. backend + frontend in parallel).
 3. **Execute & Iterate:** Implement, diagnose failures, re-execute. Keep security & logging in mind (see sections below).
-4. **Document:** Update `docs/roadmap.json` and `docs/TECHNICAL.md` as needed. (`docs/PRD.md` and `docs/ADR.md` no longer exist — code is the source of truth.)
+4. **Document:** Update `docs/roadmap.json` and `docs/GOTCHAS.md` as needed. (`docs/PRD.md` and `docs/ADR.md` no longer exist — code is the source of truth.)
 5. **Write Tests:** Unit, integration (Testcontainers), UI (Playwright + screenshots).
    a. Frontend: prefer MSW over live backends (see `frontend/FRONTEND.md` for Playwright + MSW setup).
    b. Seed order: user-service before food-service (gRPC dependency).
@@ -67,7 +67,7 @@ MinIO stay on all interfaces because the Minikube workflow reaches them through
 - When conventions collide (Kafka vs gRPC `9092`, Grafana vs Vite `3000`), move
   the infrastructure/tool port, not an established application port.
 - After changing ports, update: `docker-compose.yaml`, the relevant
-  `.env.example` (local **and** `backend/k8s`), `README.md`, `docs/TECHNICAL.md`,
+  `.env.example` (local **and** `backend/k8s`), `README.md`, `docs/GOTCHAS.md`,
   and this table.
 - Verify with `ss -ltn` and `(cd backend && docker compose config -q)` before
   claiming success.

@@ -16,7 +16,7 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
-See `docs/TECHNICAL.md` for architecture, data flows and algorithms.
+See `docs/roadmap.json` for current work and `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the source of truth.
 
 ## Quick start
 
@@ -136,7 +136,7 @@ Notes:
   Grafana, Loki, Tempo, kafka-exporter and a Promtail DaemonSet. Services send
   OTLP to `http://tempo:4318/v1/traces`; Promtail reads `/var/log/pods`.
   Storage is `emptyDir` (ephemeral), which is fine for Minikube but not
-  durable. See `backend/AGENTS.md` and `docs/TECHNICAL.md §8.1`.
+  durable. See `backend/AGENTS.md` and the Observability section above.
 - Minikube + the host Compose stack is heavy. For a K8s run, stop the host
   observability containers and give Minikube enough memory:
   `(cd backend && docker compose stop grafana prometheus loki tempo promtail kafka-exporter)`
