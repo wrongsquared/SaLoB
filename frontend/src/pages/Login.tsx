@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useLoginMutation, useGoogleLoginMutation, useRegisterMutation } from '@/shared/api/queries';
+import { getApiProblem } from '@/shared/api/problem';
 
 type AuthMode = 'signin' | 'register';
 
@@ -84,7 +85,8 @@ const Login = () => {
 
             {error && (
               <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
-                {(error as { response?: { data?: { error?: string } } }).response?.data?.error ??
+                {getApiProblem(error)?.detail ??
+                  (error as { response?: { data?: { error?: string } } }).response?.data?.error ??
                   'An error occurred. Please try again.'}
               </div>
             )}

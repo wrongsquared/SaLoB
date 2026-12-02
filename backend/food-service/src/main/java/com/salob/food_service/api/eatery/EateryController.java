@@ -9,10 +9,16 @@ import com.salob.food_service.api.eatery.dto.EaterySearchResultDTO;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * REST API controller for eatery-related endpoints.
@@ -104,7 +110,8 @@ public class EateryController {
 			@Valid @RequestParam double maxLat, @Valid @RequestParam double minLon,
 			@Valid @RequestParam double maxLon) {
 		if (minLat >= maxLat || minLon >= maxLon) {
-			return ResponseEntity.badRequest().build();
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"minLat must be less than maxLat and minLon must be less than maxLon");
 		}
 
 		List<EateryMapDTO> eateries = eateryService.findEateriesWithinBounds(minLat, maxLat, minLon, maxLon);
@@ -138,6 +145,8 @@ public class EateryController {
 	 *            the eatery UUID
 	 * @return detailed eatery information with food previews
 	 */
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/{eateryId}")
 	public ResponseEntity<EateryDetailedDTO> getEateryDetailed(@Valid @PathVariable UUID eateryId,
 			@RequestHeader(value = "X-User-Id", required = false) UUID userId) {
@@ -214,6 +223,9 @@ public class EateryController {
 	 *            the reporting user's UUID (from X-User-Id header)
 	 * @return 204 No Content on success
 	 */
+	@ApiResponses({
+			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail"))),
+			@ApiResponse(responseCode = "409", description = "Conflict", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/{eateryId}/report-closed")
 	public ResponseEntity<Void> reportEateryClosed(@Valid @PathVariable UUID eateryId,
 			@RequestHeader("X-User-Id") UUID flaggerId) {

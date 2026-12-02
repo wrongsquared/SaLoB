@@ -469,8 +469,8 @@ New eateries won't appear on the map until `eateries_bbox` expires (up to 10 min
 ### 9.7 Gateway does not enforce authentication
 `SecurityConfig` is `anyExchange().permitAll()` plus a JWT resource server (needed for `TokenRelayFilter`). Nothing is *rejected*. Enforcement is indirect: controllers declare `@RequestHeader("X-User-Id")` and fail with 400 if absent. Consequence: **services `:8082`/`:8083`/`:9092`/`:9093` must never be internet-reachable**, or anyone can forge `X-User-Id`. In K8s, pair with NetworkPolicy; at minimum bind them to loopback/local.
 
-### 9.8 Error responses are inconsistent (RFC 9457 migration planned)
-`GlobalHttpExceptionHandler` returns `ResponseEntity<String>` — plain text, no content negotiation, no machine-readable shape. Some food-service controllers also return empty `ResponseEntity.badRequest().build()` bodies. Planned `problem-detail` task: RFC 9457 `application/problem+json` with `type`, `title`, `status`, `detail`, `instance`, a `traceId` extension, and an `errors[]` array for validation. This is a breaking change; backend advice, gateway 401/403/5xx, frontend/MSW fixtures and OpenAPI snapshots must land together, **before** `openapi-ts-codegen`.
+### 9.8 Error responses use RFC 9457 ProblemDetail (resolved)
+Every service returns `application/problem+json` with `type`, `title`, `status`, `detail` and `instance`, plus a top-level `traceId` (when tracing is active) and `errors[]` for validation. Type URIs are stable under `https://salob.local/problems/`. The MVC services use `GlobalHttpExceptionHandler`; the gateway wraps its own 401/403/404/500/502/503/504 responses and lets downstream ProblemDetail bodies pass through. Two known gaps: a gateway rate-limit **429** still has an empty body because the filter completes the response before the error handler, and SSE `/api/chat/stream` can only return ProblemDetail before the stream starts (mid-stream errors are SSE events).
 
 ### 9.9 Flow docs forgot the second consumer
 `wtf.vote.cast` is consumed by **both** `user-service.wtf.vote-cast` and `food-service.wtf.vote-cast`. The food-service one maintains `FoodEntry.upvoteCount/downvoteCount`.

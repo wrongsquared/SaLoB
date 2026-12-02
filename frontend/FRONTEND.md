@@ -24,6 +24,7 @@
 - Bounds parameters are rounded to 2 decimal places in the key to avoid cache misses from floating-point drift.
 
 ## Error Handling Convention
+- Backend errors are RFC 9457 `application/problem+json`. Use `getApiProblem(error)?.detail` for user-facing text and `problem.type` for branching; never parse `detail` strings for control flow. MSW fixtures use the `problem()` helper so the shape stays identical to production.
 - **`mutationFn`** — chain sequential API calls here. If any call throws, the mutation fails and the store is untouched on that step.
 - The **token must be saved inside `mutationFn`** when a subsequent call depends on it (e.g. login → save token → `/users/me`). This is a necessary side effect — if `/users/me` fails, the token alone is a safe partial state because `AuthInitializer` in `App.tsx` will retry the user fetch.
 - **`onSuccess`** — cache invalidation, navigation, final state that's safe to skip on partial failure.

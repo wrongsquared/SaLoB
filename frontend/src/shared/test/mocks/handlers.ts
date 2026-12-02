@@ -1,4 +1,7 @@
 import { http, HttpResponse, delay } from 'msw';
+import { problem } from './problem';
+
+const PROBLEM_HEADERS = { 'Content-Type': 'application/problem+json' } as const;
 
 const MOCK_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
 
@@ -130,7 +133,7 @@ export const handlers = [
     const minLon = parseFloat(url.searchParams.get('minLon') ?? '0');
     const maxLon = parseFloat(url.searchParams.get('maxLon') ?? '0');
     if (minLat >= maxLat || minLon >= maxLon) {
-      return HttpResponse.json({ error: 'Invalid bounds' }, { status: 400 });
+      return HttpResponse.json(problem(400, 'Invalid bounds'), { status: 400, headers: PROBLEM_HEADERS });
     }
     const filtered = EATERIES_MAP.filter(
       (e) => e.latitude >= minLat && e.latitude <= maxLat && e.longitude >= minLon && e.longitude <= maxLon,
@@ -154,7 +157,7 @@ export const handlers = [
   http.get('/api/eateries/:eateryId', async ({ params }) => {
     await delay(80);
     const eatery = EATERIES_MAP.find((e) => e.eateryId === params.eateryId);
-    if (!eatery) return HttpResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!eatery) return HttpResponse.json(problem(404, 'Not found'), { status: 404, headers: PROBLEM_HEADERS });
     return HttpResponse.json({
       eateryId: eatery.eateryId,
       name: eatery.name,
@@ -182,10 +185,13 @@ export const handlers = [
     await delay(100);
     const url = new URL(request.url);
     if (!url.searchParams.has('startDate')) {
-      return HttpResponse.json({ error: 'startDate query param is required' }, { status: 400 });
+      return HttpResponse.json(problem(400, 'startDate query param is required'), {
+        status: 400,
+        headers: PROBLEM_HEADERS,
+      });
     }
     const entry = FOOD_PREVIEWS.find((f) => f.foodEntryId === params.foodEntryId);
-    if (!entry) return HttpResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!entry) return HttpResponse.json(problem(404, 'Not found'), { status: 404, headers: PROBLEM_HEADERS });
     return HttpResponse.json({
       foodName: entry.name,
       sgCentsConsensusPrice: entry.sgCents,
@@ -215,7 +221,7 @@ export const handlers = [
   http.get('/api/food-entries/:foodEntryId/details', async ({ params }) => {
     await delay(60);
     const entry = FOOD_PREVIEWS.find((f) => f.foodEntryId === params.foodEntryId);
-    if (!entry) return HttpResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!entry) return HttpResponse.json(problem(404, 'Not found'), { status: 404, headers: PROBLEM_HEADERS });
     return HttpResponse.json({
       foodEntryId: entry.foodEntryId,
       foodPhotoPresignedUrl: entry.photoPresignedUrl,
@@ -242,7 +248,7 @@ export const handlers = [
     const minLon = parseFloat(url.searchParams.get('minLon') ?? '0');
     const maxLon = parseFloat(url.searchParams.get('maxLon') ?? '0');
     if (minLat >= maxLat || minLon >= maxLon) {
-      return HttpResponse.json({ error: 'Invalid bounds' }, { status: 400 });
+      return HttpResponse.json(problem(400, 'Invalid bounds'), { status: 400, headers: PROBLEM_HEADERS });
     }
     const filtered = EATERIES_MAP.filter(
       (e) => e.latitude >= minLat && e.latitude <= maxLat && e.longitude >= minLon && e.longitude <= maxLon,
@@ -278,7 +284,7 @@ export const handlers = [
     await delay(50);
     const key = params.eateryId as string;
     if (reportedEateries.has(key)) {
-      return HttpResponse.json({ error: 'Already reported' }, { status: 409 });
+      return HttpResponse.json(problem(409, 'Already reported'), { status: 409, headers: PROBLEM_HEADERS });
     }
     reportedEateries.add(key);
     return new HttpResponse(null, { status: 204 });
@@ -288,7 +294,7 @@ export const handlers = [
     await delay(150);
     const body = (await request.json()) as { usernameOrEmail?: string; password?: string };
     if (!body.usernameOrEmail || !body.password) {
-      return HttpResponse.json({ error: 'Missing credentials' }, { status: 400 });
+      return HttpResponse.json(problem(400, 'Missing credentials'), { status: 400, headers: PROBLEM_HEADERS });
     }
     return HttpResponse.json({ jwt: 'mock-jwt-token-for-testing' });
   }),
@@ -297,7 +303,7 @@ export const handlers = [
     await delay(200);
     const body = (await request.json()) as { idToken?: string };
     if (!body.idToken) {
-      return HttpResponse.json({ error: 'Missing idToken' }, { status: 401 });
+      return HttpResponse.json(problem(401, 'Missing idToken'), { status: 401, headers: PROBLEM_HEADERS });
     }
     return HttpResponse.json({ jwt: 'mock-google-jwt-token-for-testing' });
   }),
