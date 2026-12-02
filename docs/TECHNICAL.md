@@ -398,11 +398,12 @@ See §2.7. Vote row + count both change; only the vote row is synchronous (count
 - **Logs** — each service writes ECS JSON to `logs/<service>.log`. Promtail tails
   those directories into Loki; `traceId`/`spanId` are MDC fields on every line,
   and Grafana links a log line to its Tempo trace.
-- **Dashboards** — `backend/observability/grafana/dashboards/salo-observability.json`
+- **Dashboards** — `backend/observability/grafana/dashboards/salob-observability.json`
   is provisioned with datasources; open *Dashboards → SaLoB*.
 - **Ports** — Grafana `:3001`, Prometheus `:9090`, Loki `:3100`, Tempo
   `:3200`/`:4318`, kafka-exporter `:9308`, Kafka host listener `:9094`
-  (`:9092` is user-service gRPC), ai-service gRPC `:9091`.
+  (`:9092` is user-service gRPC), ai-service gRPC `:9091`. Observability UIs and
+  exporters bind to `127.0.0.1`; Grafana's example credentials are dev-only.
 - **Limitations** — gRPC calls (food → user, ai → food) are not yet linked into
   the caller's trace (no gRPC OTel instrumentation); OTLP log export is disabled
   in favour of Loki/promtail; Promtail is upstream EOL (Grafana Alloy is the

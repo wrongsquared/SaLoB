@@ -77,6 +77,10 @@ Port notes: Kafka's host listener is **9094** (9092 is user-service gRPC);
 Prometheus owns **9090**, so ai-service gRPC is **9091**. Promtail is upstream
 EOL — Grafana Alloy is the successor if this outgrows dev.
 
+All observability UIs and exporters are bound to `127.0.0.1` only. Grafana's
+example credentials are dev-only; change them in `backend/observability/.env`
+if you ever widen the bind address.
+
 ## Testing
 
 ```bash

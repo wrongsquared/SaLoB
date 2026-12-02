@@ -90,7 +90,7 @@ services:
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: salob-kafka-ui
     ports:
-      - "8085:8080"
+      - "127.0.0.1:8085:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: salob
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
@@ -112,7 +112,7 @@ services:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
@@ -121,7 +121,8 @@ services:
     image: grafana/grafana:12.3.0
     container_name: salob-grafana
     env_file:
-      - ./observability/.env
+      - path: ./observability/.env
+        required: false
     environment:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
@@ -129,7 +130,7 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     depends_on:
       - prometheus
       - loki
@@ -145,7 +146,7 @@ services:
       - ./observability/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
       - loki_data:/loki
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     restart: unless-stopped
 
   promtail:
@@ -155,6 +156,7 @@ services:
       - -config.file=/etc/promtail/promtail-config.yaml
     volumes:
       - ./observability/promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
+      - promtail_data:/var/lib/promtail
       - ./api-gateway/logs:/var/log/salob/api-gateway:ro
       - ./user-service/logs:/var/log/salob/user-service:ro
       - ./food-service/logs:/var/log/salob/food-service:ro
@@ -172,9 +174,9 @@ services:
       - ./observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo_data:/var/tempo
     ports:
-      - "4317:4317"
-      - "4318:4318"
-      - "3200:3200"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:3200:3200"
     restart: unless-stopped
 
   kafka-exporter:
@@ -183,7 +185,7 @@ services:
     command:
       - --kafka.server=kafka:29092
     ports:
-      - "9308:9308"
+      - "127.0.0.1:9308:9308"
     depends_on:
       - kafka
     restart: unless-stopped
@@ -225,3 +227,4 @@ volumes:
   grafana_data:
   loki_data:
   tempo_data:
+  promtail_data:

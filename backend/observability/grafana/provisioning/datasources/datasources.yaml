@@ -33,8 +33,6 @@ datasources:
     jsonData:
       nodeGraph:
         enabled: true
-      serviceMap:
-        datasourceUid: prometheus
       tracesToLogsV2:
         datasourceUid: loki
         filterByTraceID: true
@@ -43,5 +41,3 @@ datasources:
         tags:
           - key: service.name
             value: service
-      tracesToMetrics:
-        datasourceUid: prometheus

@@ -109,6 +109,9 @@ protobuf {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Keep test logs out of logs/ so Promtail never ships them and a bootRun
+	// JVM and a test JVM cannot rotate the same file.
+	systemProperty 'logging.file.name', "build/test-logs/${project.name}.log"
 }
 
 // Supply-chain determinism: gradle.lockfile + gradle/verification-metadata.xml

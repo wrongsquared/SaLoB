@@ -654,8 +654,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (consumergroup) (rate(kafka_consumergroup_current_offset[5m]))",
-          "legendFormat": "consumed {{consumergroup}}",
+          "expr": "sum by (application) (rate(kafka_consumer_fetch_manager_records_consumed_total{application=~\"$application\"}[5m]))",
+          "legendFormat": "consumed {{application}}",
           "refId": "A"
         },
         {
@@ -663,7 +663,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset[5m]))",
+          "expr": "sum by (topic) (rate(kafka_producer_topic_record_send_total{application=~\"$application\"}[5m]))",
           "legendFormat": "produced {{topic}}",
           "refId": "B"
         }

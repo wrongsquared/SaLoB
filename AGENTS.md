@@ -50,6 +50,11 @@ Check this table before adding a service, dependency or tool.
 | Redis | 6380 gateway, 6381 user, 6382 food | |
 | MinIO | 9000 API, 9001 console | |
 
+Observability UIs and exporters (Grafana, Prometheus, Loki, Tempo,
+kafka-exporter, kafka-ui) bind to `127.0.0.1` only. Kafka, Postgres, Redis and
+MinIO stay on all interfaces because the Minikube workflow reaches them through
+`host.minikube.internal`; do not expose those beyond a trusted network.
+
 **Rules**
 
 - Never reuse a host port. Two components listening on the same host port is a

@@ -21,8 +21,10 @@ npm-debug.log*
 dist/
 build/
 
-# Runtime log files (written by every service for Promtail/Loki)
-logs/
+# Runtime log files (written by every service for Promtail/Loki). Keep the
+# directory itself tracked so Docker bind mounts do not create it root-owned.
+**/logs/*
+!**/logs/.gitkeep
 
 # Env (root level — per-service ignores are in their own .gitignore)
 .env

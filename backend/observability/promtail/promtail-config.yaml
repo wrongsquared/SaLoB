@@ -3,7 +3,7 @@ server:
   grpc_listen_port: 0
 
 positions:
-  filename: /tmp/positions.yaml
+  filename: /var/lib/promtail/positions.yaml
 
 clients:
   - url: http://loki:3100/loki/api/v1/push
@@ -17,22 +17,22 @@ scrape_configs:
         labels:
           job: salob
           service: api-gateway
-          __path__: /var/log/salob/api-gateway/*.log
+          __path__: /var/log/salob/api-gateway/*.log*
       - targets: ["localhost"]
         labels:
           job: salob
           service: user-service
-          __path__: /var/log/salob/user-service/*.log
+          __path__: /var/log/salob/user-service/*.log*
       - targets: ["localhost"]
         labels:
           job: salob
           service: food-service
-          __path__: /var/log/salob/food-service/*.log
+          __path__: /var/log/salob/food-service/*.log*
       - targets: ["localhost"]
         labels:
           job: salob
           service: ai-service
-          __path__: /var/log/salob/ai-service/*.log
+          __path__: /var/log/salob/ai-service/*.log*
     pipeline_stages:
       - json:
           expressions:
