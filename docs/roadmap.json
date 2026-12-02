@@ -53,11 +53,47 @@
     {
       "id": "observability-tracing",
       "title": "Observability & distributed tracing",
-      "status": "todo",
+      "status": "done",
       "phase": "phase-0",
       "verdict": "high",
       "parent": null,
-      "notes": "Prometheus -> Grafana, Micrometer Tracing + OTel -> Tempo, Loki + promtail. Highest leverage: makes every other item measurable."
+      "notes": "Prometheus -> Grafana, Micrometer Tracing + OTel -> Tempo, Loki + promtail, kafka-exporter. Exposes Kafka consumer lag after the RabbitMQ->Kafka migration."
+    },
+    {
+      "id": "observability-infra",
+      "title": "Observability compose stack",
+      "status": "done",
+      "phase": "phase-0",
+      "verdict": "high",
+      "parent": "observability-tracing",
+      "notes": "Pinned Prometheus 3.7.3, Grafana 12.3.0, Loki 3.6.2, Tempo 2.9.0, Promtail 3.5.1, kafka-exporter 1.11.0. Provisioned datasources + dashboard. Kafka host listener moved to 9094 (9092 is user gRPC)."
+    },
+    {
+      "id": "observability-tracing-code",
+      "title": "Tracing deps + Kafka observation",
+      "status": "done",
+      "phase": "phase-0",
+      "verdict": "high",
+      "parent": "observability-tracing",
+      "notes": "Boot 4 spring-boot-micrometer-tracing-opentelemetry + bridge-otel + OTLP exporter on all 4 services; ai-service management block added. KafkaConfig registers Micrometer producer/consumer listeners and enables observations so send/process spans share a trace."
+    },
+    {
+      "id": "observability-dashboards",
+      "title": "Grafana dashboards",
+      "status": "done",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": "observability-tracing",
+      "notes": "Service up, HTTP rate/p95/5xx, JVM heap/GC, DB pool, Kafka lag and produce/consume rate. Loki <-> Tempo derived fields."
+    },
+    {
+      "id": "observability-docs",
+      "title": "Observability docs + verification",
+      "status": "done",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": "observability-tracing",
+      "notes": "README/TECHNICAL sections, .env.example updates, MANUAL_TODOS. Verified end-to-end: submit -> producer span -> consumer span in Tempo, lag in Prometheus, ECS logs in Loki."
     },
     {
       "id": "cve-guardrails",

@@ -20,3 +20,37 @@ grpc:
     food-service:
       address: ${FOOD_SERVICE_GRPC_ADDRESS}
       negotiation-type: plaintext
+  server:
+    port: ${GRPC_PORT}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+          transport: http
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+logging:
+  file:
+    name: logs/${spring.application.name}.log
+  structured:
+    format:
+      file: ecs

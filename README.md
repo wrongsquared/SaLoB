@@ -12,6 +12,7 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Backend | Java 25, Spring Boot 4, Spring Cloud Gateway |
 | Services | `user-service` (8082 / gRPC 9092), `food-service` (8083 / gRPC 9093), `ai-service` (8084), `api-gateway` (8081) |
 | Data | PostgreSQL + PostGIS, Redis ×3, Kafka, MinIO |
+| Observability | Prometheus, Grafana, Loki + Promtail, Tempo, kafka-exporter |
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
@@ -22,7 +23,7 @@ See `docs/TECHNICAL.md` for architecture, data flows and algorithms.
 ```bash
 # 1. Env files (each service needs one)
 for d in backend/user-service backend/food-service backend/ai-service \
-         backend/api-gateway backend/minio; do
+         backend/api-gateway backend/minio backend/observability; do
   cp "$d/.env.example" "$d/.env"
 done
 
@@ -42,6 +43,39 @@ done
 ```
 
 First seed takes 30–60s per service.
+
+## Observability
+
+`docker compose up -d` also starts Prometheus, Grafana, Loki, Promtail, Tempo and
+kafka-exporter.
+
+| UI | URL | Notes |
+|---|---|---|
+| Grafana | http://localhost:3000 | admin credentials from `backend/observability/.env` |
+| Prometheus | http://localhost:9090 | targets: Status → Targets |
+| Tempo | http://localhost:3200 | OTLP HTTP ingest on `:4318` |
+| Loki | http://localhost:3100 | logs |
+| Kafka UI | http://localhost:8085 | topics, groups, messages |
+| kafka-exporter | http://localhost:9308/metrics | consumer lag |
+
+Open **Dashboards → SaLoB → SaLoB Observability** for scrape health, HTTP rate and
+p95, 5xx rate, JVM heap/GC, DB pool, and **Kafka consumer lag**. Use **Explore**:
+Tempo for traces, Loki for logs (log lines link to their trace ID).
+
+Every service exports:
+
+- metrics at `/actuator/prometheus` on its HTTP port (Prometheus scrapes
+  `host.docker.internal`, because services run on the host);
+- OTLP traces to `http://localhost:4318/v1/traces` (Tempo);
+- ECS JSON logs to `<service>/logs/<service>.log`, shipped by Promtail.
+
+A `POST /api/food-entries/submit` trace spans the food-service HTTP request, the
+Kafka `wtf.entry.created send` producer span, and the user-service
+`wtf.entry.created process` consumer span.
+
+Port notes: Kafka's host listener is **9094** (9092 is user-service gRPC);
+Prometheus owns **9090**, so ai-service gRPC is **9091**. Promtail is upstream
+EOL — Grafana Alloy is the successor if this outgrows dev.
 
 ## Testing
 

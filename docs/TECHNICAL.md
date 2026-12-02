@@ -15,7 +15,7 @@
 | **api-gateway** | 8081 | — | routing, JWT verification, rate limiting, CORS | Redis `:6380` (rate-limit counters only) |
 | **user-service** | 8082 | 9092 | users, roles, passwords, **WTF score** | PostgreSQL `:5433`, Redis `:6381`, MinIO (avatars) |
 | **food-service** | 8083 | 9093 | eateries (geo), foods, entries, votes, flags, **confidence** | PostGIS `:5434`, Redis `:6382`, MinIO (photos), Kafka |
-| **ai-service** | 8084 | — | stateless LLM chat ("AskCox") | none |
+| **ai-service** | 8084 | 9091 | stateless LLM chat ("AskCox") | none |
 | **shared-proto** | — | — | `.proto` contracts, event records, `KafkaTopics` | — |
 
 K8s (`backend/k8s/`) collapses every service onto port 8080/9090 behind a `Service`.
@@ -222,7 +222,8 @@ Contracts: `eatery.proto`, `foodEntry.proto`. Servers: `food-service/.../EateryG
 
 ### 3.4 Events (Kafka)
 
-Broker: single-node KRaft at `localhost:9092`. Topic names are shared in
+Broker: single-node KRaft at `localhost:9094` (host port; `:9092` is reserved for
+user-service gRPC). Topic names are shared in
 `shared-proto/.../proto/common/KafkaTopics.java`.
 
 | Topic | Consumer group | Consumer action |
@@ -375,9 +376,38 @@ See §2.7. Vote row + count both change; only the vote row is synchronous (count
 | **Object storage** | MinIO; DB stores only the object *key*; `MinioStorageService#getPresignedUrl` (15–30 min) |
 | **Geo** | PostGIS `geometry(Point, 4326)`; `ST_Within` / `ST_DWithin` |
 | **Migrations** | Flyway is **disabled** in user-service and **enabled** in food-service, but there are **no migration files** anywhere; schema comes from `ddl-auto: update` |
-| **Observability** | Actuator `health,prometheus` on every service; `RedisHealthCheck` per service |
+| **Observability** | Actuator `health,prometheus` on every service; OTLP traces to Tempo; ECS JSON logs to Loki (see §8.1) |
 | **Concurrency** | `spring.threads.virtual.enabled: true` (Java 25) |
 | **K8s** | `backend/k8s/` Kustomize; `secretGenerator` turns each `.env` into a Secret |
+
+### 8.1 Observability
+
+- **Metrics** — every service exposes `/actuator/prometheus`. Prometheus scrapes
+  them at `host.docker.internal:8081..8084` (services run via `./gradlew bootRun`
+  on the host), plus kafka-exporter on `:9308`. HTTP histograms are enabled so
+  Grafana can compute p95.
+- **Traces** — Boot 4 auto-configuration lives in
+  `spring-boot-micrometer-tracing-opentelemetry` (not the raw Micrometer bridge).
+  Services use `micrometer-tracing-bridge-otel` + `opentelemetry-exporter-otlp`
+  and export OTLP/HTTP to Tempo at `http://localhost:4318/v1/traces`, sampling 1.0.
+- **Kafka** — the hand-built `KafkaConfig` adds `MicrometerProducerListener` /
+  `MicrometerConsumerListener` and enables observations on `KafkaTemplate` and
+  the listener containers. That is what links the producer and consumer spans
+  into one trace and emits `kafka_consumer_*` / `kafka_producer_*` metrics.
+  kafka-exporter supplies `kafka_consumergroup_lag`.
+- **Logs** — each service writes ECS JSON to `logs/<service>.log`. Promtail tails
+  those directories into Loki; `traceId`/`spanId` are MDC fields on every line,
+  and Grafana links a log line to its Tempo trace.
+- **Dashboards** — `backend/observability/grafana/dashboards/salo-observability.json`
+  is provisioned with datasources; open *Dashboards → SaLoB*.
+- **Ports** — Grafana `:3000`, Prometheus `:9090`, Loki `:3100`, Tempo
+  `:3200`/`:4318`, kafka-exporter `:9308`, Kafka host listener `:9094`
+  (`:9092` is user-service gRPC), ai-service gRPC `:9091`.
+- **Limitations** — gRPC calls (food → user, ai → food) are not yet linked into
+  the caller's trace (no gRPC OTel instrumentation); OTLP log export is disabled
+  in favour of Loki/promtail; Promtail is upstream EOL (Grafana Alloy is the
+  successor); scrape targets assume host-run services, so K8s needs its own
+  ServiceMonitor/OTLP endpoint overrides.
 
 ---
 

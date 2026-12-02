@@ -21,6 +21,9 @@ npm-debug.log*
 dist/
 build/
 
+# Runtime log files (written by every service for Promtail/Loki)
+logs/
+
 # Env (root level — per-service ignores are in their own .gitignore)
 .env
 !.env.example
