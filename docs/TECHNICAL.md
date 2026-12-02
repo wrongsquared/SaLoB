@@ -421,7 +421,9 @@ There are two deployments of the same stack, sharing the config files in
   `kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -`;
   the shared config files live outside the kustomization root.
 - Storage is `emptyDir`, so telemetry is lost when a pod restarts. That is fine
-  for Minikube but not durable.
+  for Minikube but not durable. Minikube + the host Compose stack can exhaust
+  host memory; stop the host observability containers and start Minikube with
+  at least 4 GB when testing the in-cluster stack.
 
 **Shared**
 

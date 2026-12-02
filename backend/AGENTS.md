@@ -68,6 +68,10 @@ kubectl rollout status deployment/<service>
 - `kafka-exporter` targets the host Kafka Minikube listener
   (`host.minikube.internal:9095`). If Kafka moves in-cluster, change it to
   `kafka:29092`.
+- Minikube + the host Compose stack can exhaust the host. Stop the host
+  observability containers and start Minikube with enough memory:
+  `(cd backend && docker compose stop grafana prometheus loki tempo promtail kafka-exporter)`
+  then `minikube start --memory=4096`.
 - Inspect with `kubectl get pods`, `kubectl logs`, and
   `minikube service grafana` (or `kubectl port-forward svc/prometheus 9090:9090`).
 

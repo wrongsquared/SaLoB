@@ -137,6 +137,10 @@ Notes:
   OTLP to `http://tempo:4318/v1/traces`; Promtail reads `/var/log/pods`.
   Storage is `emptyDir` (ephemeral), which is fine for Minikube but not
   durable. See `backend/AGENTS.md` and `docs/TECHNICAL.md §8.1`.
+- Minikube + the host Compose stack is heavy. For a K8s run, stop the host
+  observability containers and give Minikube enough memory:
+  `(cd backend && docker compose stop grafana prometheus loki tempo promtail kafka-exporter)`
+  and `minikube start --memory=4096`.
 
 ## Verify before pushing
 
