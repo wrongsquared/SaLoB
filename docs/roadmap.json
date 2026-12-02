@@ -96,6 +96,15 @@
       "notes": "README/TECHNICAL sections, .env.example updates, MANUAL_TODOS. Verified end-to-end: submit -> producer span -> consumer span in Tempo, lag in Prometheus, ECS logs in Loki."
     },
     {
+      "id": "k8s-observability-live-verify",
+      "title": "Finish live Minikube observability verification",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": "observability-tracing",
+      "notes": "Manifests live in backend/k8s/observability and render. The live run was cut short by host memory pressure: node went NotReady with the Compose stack also up. Next agent: stop host observability containers; minikube start --memory=4096; copy backend/k8s/*/.env.example to .env (dev placeholders for GOOGLE_CLIENT_ID, GOOGLE_PLACES_API_KEY, DEEPSEEK_API_KEY); build jars + docker images + minikube image load; apply with kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -; verify Grafana :30030, Prometheus targets, Tempo traces, Loki {service=...}. Promtail uses docker:{} for this Docker-runtime profile; switch to cri:{} for containerd. Run scripts/validate_k8s.py and scripts/validate_k8s_env.py first."
+    },
+    {
       "id": "cve-guardrails",
       "title": "Deterministic package/CVE guardrails",
       "status": "todo",
@@ -111,7 +120,7 @@
       "phase": "phase-0",
       "verdict": "high",
       "parent": null,
-      "notes": "openapi-typescript or orval from contracts/*.json; tsc --noEmit fails on drift."
+      "notes": "openapi-typescript or orval from contracts/*.json; tsc --noEmit fails on drift. Depends on problem-detail so generated types include the RFC 9457 envelope."
     },
     {
       "id": "deterministic-tests",
@@ -145,10 +154,55 @@
       "id": "problem-detail",
       "title": "Standard error envelope via ProblemDetail (RFC 9457)",
       "status": "todo",
-      "phase": "phase-1",
-      "verdict": "medium",
+      "phase": "phase-0",
+      "verdict": "high",
       "parent": null,
-      "notes": "Breaking API change; do before generated-types pipeline so the contract captures it."
+      "notes": "RFC 9457 application/problem+json. Breaking API change: update backend advice, gateway, frontend/MSW and OpenAPI snapshots in one PR. Must land before openapi-ts-codegen so generated types include the error envelope. Shape: type/title/status/detail/instance + traceId extension + errors[] for validation. Enable spring.mvc/webflux.problemdetails and own the ResponseEntityExceptionHandler to add traceId. Gateway 401/403/5xx need custom handlers. SSE /api/chat/stream can only return ProblemDetail before the stream starts; mid-stream errors stay SSE events."
+    },
+    {
+      "id": "problem-detail-backend",
+      "title": "Backend MVC ProblemDetail advice",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "high",
+      "parent": "problem-detail",
+      "notes": "Replace the plain-string GlobalHttpExceptionHandler in user/food/ai with a ResponseEntityExceptionHandler that returns ProblemDetail (application/problem+json). Map validation, MissingRequestHeader, type mismatch, ResponseStatusException, EateryNotFound, conflict, and 500. Add errors[] and traceId from MDC; never leak 500 details. Replace food-service ResponseEntity.badRequest().build() with domain exceptions. Tests: MockMvc per status."
+    },
+    {
+      "id": "problem-detail-gateway",
+      "title": "Gateway ProblemDetail for 401/403/404/503",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": "problem-detail",
+      "notes": "WebFlux ErrorWebExceptionHandler plus Security entry point/denied handler. Gateway-generated errors must be ProblemDetail; downstream ProblemDetail bodies pass through unchanged. Cover route-not-found, connect timeout, and JWT failures. Enable spring.webflux.problemdetails.enabled."
+    },
+    {
+      "id": "problem-detail-contracts",
+      "title": "ProblemDetail in OpenAPI + snapshots",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "high",
+      "parent": "problem-detail",
+      "notes": "Add global 4xx/5xx OpenAPI responses with the ProblemDetail schema to every service, regenerate contracts/*/openapi.json, and extend ControllerCoverageTest/OpenApiSnapshotTest to assert application/problem+json. The openapi-drift pre-push hook must stay green."
+    },
+    {
+      "id": "problem-detail-frontend",
+      "title": "Frontend ApiProblem + MSW fixtures",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": "problem-detail",
+      "notes": "Add an ApiProblem type/normalizer in shared/api/client.ts, update EateryPanel 409 handling, replace {error: string} MSW fixtures with ProblemDetail, and update Playwright/Vitest assertions. Show detail and field errors where useful."
+    },
+    {
+      "id": "problem-detail-docs",
+      "title": "Document the error envelope",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "low",
+      "parent": "problem-detail",
+      "notes": "Update TECHNICAL §9.8, FRONTEND error convention, README and roadmap. Document the SSE exception, traceId extension, and the breaking-change window."
     },
 
     {
