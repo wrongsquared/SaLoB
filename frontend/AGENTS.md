@@ -1,18 +1,13 @@
 # Frontend Agent Rules
 
-Read `frontend/FRONTEND.md` first — it is the frontend source of truth. This file
-only adds agent-specific guardrails.
+Read `frontend/FRONTEND.md` first. This file adds agent-specific guardrails.
 
 - Pin npm packages to exact versions (no `^`/`~`).
-- API paths must match `contracts/<service>/openapi.json`; never hand-write a spec.
+- API shapes come from `contracts/*/openapi.json` and the generated Zod files.
+  Never hand-write a spec or edit `src/shared/api/generated/**`.
 - Tests use MSW, not a live backend.
-- Before claiming success:
-  `npx tsc --noEmit`, then `npx vite build`, then `npx playwright test`
-  (all from `frontend/`).
-- New/changed screens need Playwright coverage; update screenshot baselines
-  intentionally with `npx playwright test --update-snapshots`.
-- State: server state in TanStack Query, cross-page UI state in Zustand with
-  selectors. Query keys follow the `QK`/`qk` convention in `FRONTEND.md`.
+- Before claiming success: run the hooks, then `npx playwright test`.
+  Update screenshot baselines intentionally with
+  `npx playwright test --update-snapshots`.
 - Only `VITE_*` values reach the browser; never put a secret there.
-- Do not add a page-specific `AGENTS.md` unless it has rules that genuinely
-  differ from `FRONTEND.md`. Prefer updating `FRONTEND.md`.
+- Do not add page-specific `AGENTS.md` files; update `FRONTEND.md`.

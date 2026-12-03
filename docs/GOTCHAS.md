@@ -18,6 +18,13 @@ spec. The sources of truth are the code, `contracts/*/openapi.json`,
 
 ## Gotchas
 
+### Boot 4 moved auto-configuration
+- Kafka auto-config is in `spring-boot-starter-kafka`, not `spring-kafka`.
+- Tracing auto-config is in `spring-boot-micrometer-tracing-opentelemetry`, not
+  just the bridge.
+- Tracing properties are `management.opentelemetry.tracing.export.otlp.*`, not
+  `management.otlp.tracing.*`.
+
 ### Rate limiting is currently disabled
 `RateLimiterConfig` uses `new RedisRateLimiter(99999, 99999, 1)`. That is
 deliberate (load testing), so there is **no real rate limiting**. Production-sane
