@@ -55,6 +55,11 @@ public class OpenApiConfig {
 						responses.putIfAbsent("406", problemResponse("Not Acceptable"));
 						responses.putIfAbsent("415", problemResponse("Unsupported Media Type"));
 						responses.putIfAbsent("500", problemResponse("Internal Server Error"));
+						responses.forEach((status, response) -> {
+							if ("204".equals(status)) {
+								response.setContent(null);
+							}
+						});
 					});
 		};
 	}

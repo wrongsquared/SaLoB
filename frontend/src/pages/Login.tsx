@@ -86,8 +86,7 @@ const Login = () => {
             {error && (
               <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
                 {getApiProblem(error)?.detail ??
-                  (error as { response?: { data?: { error?: string } } }).response?.data?.error ??
-                  'An error occurred. Please try again.'}
+                  (error instanceof Error ? error.message : 'An error occurred. Please try again.')}
               </div>
             )}
 

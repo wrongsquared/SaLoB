@@ -66,14 +66,17 @@ function parseBody(raw: string, contentType: string | null): unknown {
   return raw;
 }
 
-export async function request<T = void>(path: string, options: RequestOptions<T> = {}): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
-    options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-  );
-  const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+function transportError(cause: unknown): ApiError {
+  if (cause instanceof DOMException && cause.name === 'TimeoutError') {
+    return new ApiError(0, 'Request timed out — backend may be unavailable', { cause });
+  }
+  if (cause instanceof DOMException && cause.name === 'AbortError') {
+    return new ApiError(0, 'Request cancelled', { cause });
+  }
+  return new ApiError(0, 'Network error — backend may be unavailable', { cause });
+}
 
+export async function request<T = void>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const headers = new Headers({
     Accept: 'application/json, application/problem+json',
   });
@@ -85,64 +88,77 @@ export async function request<T = void>(path: string, options: RequestOptions<T>
 
   let body: BodyInit | undefined;
   if (options.body !== undefined) {
-    const parsed = options.bodySchema ? options.bodySchema.parse(options.body) : options.body;
-    body = JSON.stringify(parsed);
-    headers.set('Content-Type', 'application/json');
+    try {
+      const parsed = options.bodySchema ? options.bodySchema.parse(options.body) : options.body;
+      body = JSON.stringify(parsed);
+      headers.set('Content-Type', 'application/json');
+    } catch (cause) {
+      throw new ApiError(0, 'Invalid request payload', { cause });
+    }
   }
 
-  let response: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
+    options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+  );
+  const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+
   try {
-    response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? 'GET',
-      headers,
-      body,
-      signal,
-    });
-  } catch (cause) {
-    if (cause instanceof DOMException && cause.name === 'TimeoutError') {
-      throw new ApiError(0, 'Request timed out — backend may be unavailable', { cause });
+    let response: Response;
+    try {
+      response = await fetch(buildUrl(path, options.query), {
+        method: options.method ?? 'GET',
+        headers,
+        body,
+        signal,
+      });
+    } catch (cause) {
+      throw transportError(cause);
     }
-    if (cause instanceof DOMException && cause.name === 'AbortError') {
-      throw new ApiError(0, 'Request cancelled', { cause });
+
+    let raw: string;
+    try {
+      raw = await response.text();
+    } catch (cause) {
+      throw transportError(cause);
     }
-    throw new ApiError(0, 'Network error — backend may be unavailable', { cause });
+
+    const contentType = response.headers.get('content-type');
+    const data = parseBody(raw, contentType);
+
+    if (!response.ok) {
+      let problem: ProblemDetail | undefined;
+      if (contentType?.includes('application/problem+json')) {
+        const parsed = zProblemDetail.safeParse(data);
+        if (parsed.success) problem = parsed.data;
+      }
+
+      if (response.status === 401) {
+        useAuthStore.getState().logout();
+        queryClient.removeQueries();
+      }
+
+      throw new ApiError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status})`, {
+        problem,
+        body: data,
+      });
+    }
+
+    if (response.status === 204 || raw === '') {
+      return undefined as T;
+    }
+
+    if (!options.schema) {
+      return data as T;
+    }
+
+    try {
+      return options.schema.parse(data);
+    } catch (cause) {
+      throw new ApiError(response.status, 'Unexpected response shape from server', { body: data, cause });
+    }
   } finally {
     clearTimeout(timeout);
-  }
-
-  const raw = await response.text();
-  const contentType = response.headers.get('content-type');
-  const data = parseBody(raw, contentType);
-
-  if (!response.ok) {
-    let problem: ProblemDetail | undefined;
-    if (contentType?.includes('application/problem+json')) {
-      const parsed = zProblemDetail.safeParse(data);
-      if (parsed.success) problem = parsed.data;
-    }
-
-    if (response.status === 401) {
-      useAuthStore.getState().logout();
-      queryClient.removeQueries();
-    }
-
-    throw new ApiError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status})`, {
-      problem,
-      body: data,
-    });
-  }
-
-  if (response.status === 204 || raw === '') {
-    return undefined as T;
-  }
-
-  if (!options.schema) {
-    return data as T;
-  }
-
-  try {
-    return options.schema.parse(data);
-  } catch (cause) {
-    throw new ApiError(response.status, 'Unexpected response shape from server', { body: data, cause });
   }
 }

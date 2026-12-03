@@ -1,7 +1,7 @@
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useSubmitFoodEntry } from '@/shared/api/queries';
 import { ShieldCheck, Building2, CircleCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SearchBar from '../SearchBar/SearchBar';
 import FoodSearchInput from './FoodSearchInput';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,12 @@ export default function SubmissionWizardContent({ preselectedEateryId, onClose }
   const submitting = submitMutation.isPending;
   const canSubmit = Boolean(eateryId && food && priceCents && !submitting);
 
+  useEffect(() => {
+    if (!showSuccess) return;
+    const timer = setTimeout(onClose, 1800);
+    return () => clearTimeout(timer);
+  }, [showSuccess, onClose]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eateryId || !food || !canSubmit) return;
@@ -38,7 +44,6 @@ export default function SubmissionWizardContent({ preselectedEateryId, onClose }
     });
 
     setShowSuccess(true);
-    setTimeout(() => onClose(), 1800);
   };
 
   return (

@@ -2,12 +2,12 @@ import { request } from '../http';
 import {
   zCreateEateryBody,
   zCreateEateryResponse,
+  zEateryPreviewDto,
   zGetAllEateryTypesResponse,
   zGetEateriesWithinBoundsResponse,
   zGetEateryDetailedResponse,
   zReportEateryClosedResponse,
   zSearchCombinedResponse,
-  zSearchForEateriesResponse,
 } from '../generated/food-service/zod.gen';
 import type {
   Bounds,
@@ -24,6 +24,10 @@ export interface CreateEateryInput {
   typeId: string;
 }
 
+// The endpoint returns 204 when there are no matches; the request layer
+// short-circuits that case, so the 200 body schema is enough here.
+const zEaterySearchResults = zEateryPreviewDto.array();
+
 export const eateriesApi = {
   withinBounds: (bounds: Bounds) =>
     request<EateryMapItem[]>('/eateries/within-bounds', {
@@ -36,11 +40,13 @@ export const eateriesApi = {
       schema: zGetEateryDetailedResponse,
     }),
 
-  search: async (search: string) =>
-    (await request<EaterySearchResult[]>('/eateries/search', {
+  search: async (search: string) => {
+    const results = await request('/eateries/search', {
       query: { search },
-      schema: zSearchForEateriesResponse,
-    })) ?? [],
+      schema: zEaterySearchResults,
+    });
+    return results ?? [];
+  },
 
   searchCombined: (search: string) =>
     request<EaterySearchCombinedResult>('/eateries/search/combined', {

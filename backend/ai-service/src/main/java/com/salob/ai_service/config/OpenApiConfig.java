@@ -29,8 +29,8 @@ public class OpenApiConfig {
 	public OpenAPI salobOpenApi() {
 		return new OpenAPI().info(new Info().title("SaLoB ai-service API").version("v1"))
 				.addSecurityItem(new SecurityRequirement().addList(BEARER))
-				.components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
-						.type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
+				.components(new Components().addSecuritySchemes(BEARER,
+						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
 	}
 
 	@Bean
@@ -55,14 +55,19 @@ public class OpenApiConfig {
 						responses.putIfAbsent("406", problemResponse("Not Acceptable"));
 						responses.putIfAbsent("415", problemResponse("Unsupported Media Type"));
 						responses.putIfAbsent("500", problemResponse("Internal Server Error"));
+						responses.forEach((status, response) -> {
+							if ("204".equals(status)) {
+								response.setContent(null);
+							}
+						});
 					});
 		};
 	}
 
 	private ApiResponse problemResponse(String description) {
-		return new ApiResponse().description(description).content(new io.swagger.v3.oas.models.media.Content()
-				.addMediaType(PROBLEM_JSON, new io.swagger.v3.oas.models.media.MediaType()
-						.schema(new Schema<>().$ref(PROBLEM_REF))));
+		return new ApiResponse().description(description)
+				.content(new io.swagger.v3.oas.models.media.Content().addMediaType(PROBLEM_JSON,
+						new io.swagger.v3.oas.models.media.MediaType().schema(new Schema<>().$ref(PROBLEM_REF))));
 	}
 
 	private Schema<?> problemDetailSchema() {

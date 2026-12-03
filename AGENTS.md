@@ -57,8 +57,10 @@ Hooks are the source of truth. Do not bypass them:
 
 - pre-commit runs on commit.
 - pre-push runs compile, OpenAPI/Zod drift, K8s render/env and `tsc`.
-- Before claiming done, run `pre-commit run --all-files`, targeted tests for
-  changed services, and Playwright for UI changes.
+- Before claiming done, run both stages:
+  `pre-commit run --all-files` and
+  `pre-commit run --hook-stage pre-push --all-files`.
+  Then run targeted tests for changed services and Playwright for UI changes.
 
 CI is the final backstop.
 

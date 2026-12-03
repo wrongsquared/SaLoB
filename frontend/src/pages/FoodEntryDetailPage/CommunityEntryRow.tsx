@@ -46,7 +46,7 @@ export default function CommunityEntryRow({ entry, isSelected }: CommunityEntryR
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-secondary-900">{isSelected ? 'Entry selected' : entry.name}</p>
         <p className="text-xs text-secondary-400">
-          Added by {entry.submitterUsername} &middot;{' '}
+          Added by {entry.submitterUsername ?? 'Anonymous'} &middot;{' '}
           {new Date(entry.createdAt).toLocaleDateString('en-SG', {
             month: 'short',
             day: 'numeric',

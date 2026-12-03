@@ -7,12 +7,12 @@ export const zChatMessageDto = z.object({
     .string()
     .min(1)
     .regex(/^(user|assistant)$/),
-  content: z.string().min(0).max(4000),
+  content: z.string().min(1).max(4000),
 });
 
 export const zChatStreamRequest = z.object({
   conversationId: z.string().min(0).max(100).optional(),
-  message: z.string().min(0).max(4000),
+  message: z.string().min(1).max(4000),
   history: z.array(zChatMessageDto).min(0).max(20).optional(),
 });
 

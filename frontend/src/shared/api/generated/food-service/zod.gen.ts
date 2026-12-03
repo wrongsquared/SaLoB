@@ -3,7 +3,7 @@
 import * as z from 'zod';
 
 export const zFoodCreationRequest = z.object({
-  foodName: z.string().min(0).max(100),
+  foodName: z.string().min(1).max(100),
 });
 
 export const zFoodSearchPreview = z.object({
@@ -13,7 +13,7 @@ export const zFoodSearchPreview = z.object({
 });
 
 export const zVoteRequest = z.object({
-  isUpvote: z.boolean(),
+  isUpvote: z.boolean().nullable(),
 });
 
 export const zFoodEntrySubmissionRequest = z.object({
@@ -292,7 +292,7 @@ export const zSearchForEateriesQuery = z.object({
   search: z.string(),
 });
 
-export const zSearchForEateriesResponse = z.union([z.array(zEateryPreviewDto), z.array(zEateryPreviewDto)]);
+export const zSearchForEateriesResponse = z.union([z.array(zEateryPreviewDto), z.void()]);
 
 export const zSearchCombinedQuery = z.object({
   search: z.string(),
