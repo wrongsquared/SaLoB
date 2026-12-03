@@ -1,26 +1,25 @@
 import { create } from 'zustand';
-import type { User } from '@/shared/api/types';
 
 interface AuthStore {
   token: string | null;
-  user: User | null;
-  isAuthenticated: boolean;
+  promptOpen: boolean;
   login: (token: string) => void;
   logout: () => void;
-  setUser: (user: User | null) => void;
+  openPrompt: () => void;
+  closePrompt: () => void;
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
   token: localStorage.getItem('auth_token'),
-  user: null,
-  isAuthenticated: !!localStorage.getItem('auth_token'),
-  login: (token: string) => {
+  promptOpen: false,
+  login: (token) => {
     localStorage.setItem('auth_token', token);
-    set({ token, isAuthenticated: true });
+    set({ token });
   },
   logout: () => {
     localStorage.removeItem('auth_token');
-    set({ token: null, user: null, isAuthenticated: false });
+    set({ token: null });
   },
-  setUser: (user) => set({ user }),
+  openPrompt: () => set({ promptOpen: true }),
+  closePrompt: () => set({ promptOpen: false }),
 }));

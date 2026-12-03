@@ -1,6 +1,5 @@
-import { useAuthStore } from '@/stores/authStore';
 import { useAuthGuard } from '@/shared/hooks/useAuthGuard';
-import { useVote } from '@/shared/api/queries';
+import { useCurrentUser, useVote } from '@/shared/api/queries';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import type { FoodPreview } from '@/shared/api/types';
 import type { ComponentProps } from 'react';
@@ -21,7 +20,8 @@ interface VoteButtonGroupProps {
 
 export default function VoteButtonGroup({ entry, compact }: VoteButtonGroupProps) {
   const voteMutation = useVote();
-  const currentUserId = useAuthStore((s) => s.user?.id);
+  const { data: currentUser } = useCurrentUser();
+  const currentUserId = currentUser?.id;
   const isOwnEntry = currentUserId === entry.submitterId;
   const net = entry.upvotes - entry.downvotes;
   const guard = useAuthGuard();

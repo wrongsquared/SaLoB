@@ -269,11 +269,11 @@
     {
       "id": "frontend-flicker-state",
       "title": "Frontend flicker + global state bloat",
-      "status": "todo",
+      "status": "done",
       "phase": "phase-3",
       "verdict": "medium",
       "parent": null,
-      "notes": "Stabilise query keys, keepPreviousData, reserve layout. Shrink Zustand to map camera + modals."
+      "notes": "Removed global mapStore; HomePage map/selection/food/wizard state is local in useHomeState. Auth store is token + prompt only; current user is a TanStack Query and auth changes clear queries. Derived sidebar/wizard/reported state; moved UI search hooks into the page; deleted unused FoodEntryRow. Remaining Work: refresh stale Playwright auth/nav/screenshot tests."
     },
     {
       "id": "package-upgrades",

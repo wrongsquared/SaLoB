@@ -6,7 +6,7 @@ import { Building2, Coffee, Store, UtensilsCrossed, CakeSlice, Wine, CupSoda, Ha
 import type { LucideIcon } from 'lucide-react';
 import { useEateriesWithinBounds, useFoodEntriesWithinBounds } from '@/shared/api/queries';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { useMapStore } from '@/stores/mapStore';
+import type { Bounds } from '@/shared/api/types';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 
 const typeColors: Record<string, string> = {
@@ -87,9 +87,13 @@ function foodIcon(idx: number) {
   return coloredCircleIcon(color, inner, 24);
 }
 
-export function EateryModeMarkers() {
-  const { mapBounds, selectEatery } = useMapStore();
-  const debouncedBounds = useDebounce(mapBounds, 400);
+interface EateryModeMarkersProps {
+  bounds: Bounds | null;
+  onSelect: (eateryId: string) => void;
+}
+
+export function EateryModeMarkers({ bounds, onSelect }: EateryModeMarkersProps) {
+  const debouncedBounds = useDebounce(bounds, 400);
   const { data: eateries, isError } = useEateriesWithinBounds(debouncedBounds);
 
   if (isError) return null;
@@ -103,7 +107,7 @@ export function EateryModeMarkers() {
           position={[e.latitude, e.longitude]}
           icon={eateryIcon(e.typeLabel)}
           eventHandlers={{
-            click: () => selectEatery(e.eateryId),
+            click: () => onSelect(e.eateryId),
           }}
         >
           <Popup autoPan={false}>{e.name}</Popup>
@@ -113,10 +117,14 @@ export function EateryModeMarkers() {
   );
 }
 
-export function FoodModeMarkers() {
+interface FoodModeMarkersProps {
+  bounds: Bounds | null;
+  selectedFoods: string[];
+}
+
+export function FoodModeMarkers({ bounds, selectedFoods }: FoodModeMarkersProps) {
   const navigate = useNavigate();
-  const { mapBounds, selectedFoods } = useMapStore();
-  const debouncedBounds = useDebounce(mapBounds, 400);
+  const debouncedBounds = useDebounce(bounds, 400);
   const { data: entries, isError } = useFoodEntriesWithinBounds(debouncedBounds);
 
   if (isError) return null;
@@ -131,7 +139,7 @@ export function FoodModeMarkers() {
     <MarkerClusterGroup>
       {visibleEntries.map((entry, idx) => (
         <Marker
-          key={entry.foodEntryId}
+          key={`${entry.eateryId}-${entry.foodEntryId}`}
           position={[entry.latitude, entry.longitude]}
           icon={foodIcon(idx)}
           eventHandlers={{

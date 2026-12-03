@@ -34,6 +34,8 @@
   state.
 - Derive values instead of storing them (open/closed booleans from a selected
   id, `canSubmit` from form fields).
+- HomePage map/selection/wizard state lives in
+  `pages/HomePage/useHomeState.ts`; do not reintroduce a global map store.
 - Zustand selectors only: `useStore((s) => s.field)`.
 
 ## Query Keys

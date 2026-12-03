@@ -1,9 +1,8 @@
-import { useCallback, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDebounce } from '@/shared/hooks/useDebounce';
 import { api, type CreateEateryInput } from '../endpoints';
+import { ApiError } from '../http';
 import { QK, qk } from '../keys';
-import type { Bounds, EaterySearchCombinedResult } from '../types';
+import type { Bounds, EateryDetail } from '../types';
 
 export function useEateriesWithinBounds(bounds: Bounds | null) {
   return useQuery({
@@ -48,18 +47,6 @@ export function useEaterySearchCombined(searchQuery: string) {
   });
 }
 
-export type SearchFlattenedItem =
-  | { kind: 'local'; eateryId: string; name: string; address: string }
-  | { kind: 'onemap'; name: string; address: string | null };
-
-export function flattenCombinedResults(results: EaterySearchCombinedResult | undefined): SearchFlattenedItem[] {
-  if (!results) return [];
-  return [
-    ...results.local.map((r) => ({ kind: 'local' as const, ...r })),
-    ...results.onemap.map((r) => ({ kind: 'onemap' as const, ...r })),
-  ];
-}
-
 export function useEateryTypes() {
   return useQuery({
     queryKey: ['eatery-types'],
@@ -71,48 +58,6 @@ export function useEateryTypes() {
 export function useDefaultEateryTypeId() {
   const { data: eateryTypes } = useEateryTypes();
   return eateryTypes?.[0]?.id ?? null;
-}
-
-export function useEaterySelection() {
-  const createEatery = useCreateEatery();
-  const defaultTypeId = useDefaultEateryTypeId();
-  const [creatingName, setCreatingName] = useState<string | null>(null);
-
-  const selectItem = useCallback(
-    async (item: SearchFlattenedItem, onSelected: (eateryId: string) => void) => {
-      if (item.kind === 'local') {
-        onSelected(item.eateryId);
-        return true;
-      }
-
-      if (!defaultTypeId || !item.address) return false;
-      setCreatingName(item.name);
-      try {
-        const eatery = await createEatery.mutateAsync({
-          name: item.name,
-          address: item.address,
-          typeId: defaultTypeId,
-        });
-        onSelected(eatery.eateryId);
-        return true;
-      } catch {
-        setCreatingName(null);
-        return false;
-      }
-    },
-    [createEatery, defaultTypeId],
-  );
-
-  return { creatingName, selectItem };
-}
-
-export function useEaterySearchInput() {
-  const [input, setInput] = useState('');
-  const debounced = useDebounce(input, 300);
-  const { data: results, isLoading } = useEaterySearchCombined(debounced);
-  const { creatingName, selectItem } = useEaterySelection();
-  const items = flattenCombinedResults(results);
-  return { input, setInput, items, isLoading, creatingName, selectItem };
 }
 
 export function useCreateEatery() {
@@ -130,10 +75,23 @@ export function useCreateEatery() {
 export function useReportEateryClosed() {
   const queryClient = useQueryClient();
 
+  const markReported = (eateryId: string) => {
+    queryClient.setQueryData(qk.eateryDetail(eateryId), (old: EateryDetail | undefined) =>
+      old ? { ...old, hasUserReported: true } : old,
+    );
+  };
+
   return useMutation({
     mutationFn: (eateryId: string) => api.eateries.reportClosed(eateryId),
-    onSuccess: () => {
+    onSuccess: (_data, eateryId) => {
+      markReported(eateryId);
       queryClient.invalidateQueries({ queryKey: QK.EATERIES_DETAIL });
+    },
+    onError: (error, eateryId) => {
+      // 409 means this user already reported the eatery.
+      if (error instanceof ApiError && error.status === 409) {
+        markReported(eateryId);
+      }
     },
   });
 }

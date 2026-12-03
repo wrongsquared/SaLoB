@@ -1,18 +1,14 @@
-export { useGoogleLoginMutation, useLoginMutation, useRegisterMutation } from './useAuth';
+export { useCurrentUser, useGoogleLoginMutation, useLoginMutation, useLogout, useRegisterMutation } from './useAuth';
 export {
-  flattenCombinedResults,
   useCreateEatery,
   useDefaultEateryTypeId,
   useEateriesWithinBounds,
   useEateryDetail,
   useEaterySearch,
   useEaterySearchCombined,
-  useEaterySearchInput,
-  useEaterySelection,
   useEateryTypes,
   useReportEateryClosed,
 } from './useEateries';
-export type { SearchFlattenedItem } from './useEateries';
 export { useCreateFood, useFoodSearch } from './useFoods';
 export {
   useFoodEntriesWithinBounds,

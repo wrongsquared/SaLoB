@@ -1,8 +1,29 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
 import { api } from '../endpoints';
 import { QK } from '../keys';
 import type { GoogleLoginRequest, LoginRequest, RegisterRequest } from '../types';
+
+export function useCurrentUser() {
+  const token = useAuthStore((s) => s.token);
+
+  return useQuery({
+    queryKey: QK.AUTH_ME,
+    queryFn: () => api.users.me(),
+    enabled: !!token,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+
+  return () => {
+    useAuthStore.getState().logout();
+    queryClient.removeQueries();
+  };
+}
 
 // Each mutation chains sequential API calls in mutationFn.
 // The token is saved immediately so the subsequent /users/me call
@@ -14,12 +35,10 @@ export function useLoginMutation() {
     mutationFn: async (req: LoginRequest) => {
       const data = await api.auth.login(req);
       useAuthStore.getState().login(data.jwt);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== QK.AUTH_ME[0] });
       const user = await api.users.me();
-      useAuthStore.getState().setUser(user);
+      queryClient.setQueryData(QK.AUTH_ME, user);
       return user;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QK.AUTH_ME });
     },
   });
 }
@@ -32,17 +51,17 @@ export function useGoogleLoginMutation() {
       const body: GoogleLoginRequest = { idToken };
       const data = await api.auth.google(body);
       useAuthStore.getState().login(data.jwt);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== QK.AUTH_ME[0] });
       const user = await api.users.me();
-      useAuthStore.getState().setUser(user);
+      queryClient.setQueryData(QK.AUTH_ME, user);
       return user;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QK.AUTH_ME });
     },
   });
 }
 
 export function useRegisterMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (req: RegisterRequest) => {
       await api.auth.register(req);
@@ -51,8 +70,9 @@ export function useRegisterMutation() {
         password: req.password,
       });
       useAuthStore.getState().login(data.jwt);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== QK.AUTH_ME[0] });
       const user = await api.users.me();
-      useAuthStore.getState().setUser(user);
+      queryClient.setQueryData(QK.AUTH_ME, user);
       return user;
     },
   });

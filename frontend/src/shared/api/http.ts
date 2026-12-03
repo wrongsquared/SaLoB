@@ -123,7 +123,7 @@ export async function request<T = void>(path: string, options: RequestOptions<T>
 
     if (response.status === 401) {
       useAuthStore.getState().logout();
-      queryClient.clear();
+      queryClient.removeQueries();
     }
 
     throw new ApiError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status})`, {

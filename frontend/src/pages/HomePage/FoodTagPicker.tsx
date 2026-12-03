@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { useMapStore } from '@/stores/mapStore';
 import { useFoodSearch } from '@/shared/api/queries';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { Loader2 } from 'lucide-react';
 
-export default function FoodTagPicker() {
-  const { selectedFoods, addFood, removeFood } = useMapStore();
+interface FoodTagPickerProps {
+  selectedFoods: string[];
+  onAdd: (foodName: string) => void;
+  onRemove: (foodName: string) => void;
+}
+
+export default function FoodTagPicker({ selectedFoods, onAdd, onRemove }: FoodTagPickerProps) {
   const [input, setInput] = useState('');
   const debouncedInput = useDebounce(input, 300);
   const { data: results, isLoading } = useFoodSearch(debouncedInput);
@@ -13,7 +17,7 @@ export default function FoodTagPicker() {
   const suggestions = results?.filter((r) => !selectedFoods.includes(r.foodName)) ?? [];
 
   const handleSelect = (foodName: string) => {
-    addFood(foodName);
+    onAdd(foodName);
     setInput('');
   };
 
@@ -56,7 +60,7 @@ export default function FoodTagPicker() {
               {food}
               <button
                 type="button"
-                onClick={() => removeFood(food)}
+                onClick={() => onRemove(food)}
                 className="ml-0.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full hover:bg-primary-200"
                 aria-label={`Remove ${food}`}
               >
