@@ -16,7 +16,17 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
-See the `/roadmap` command (or `docs/roadmap.json` for humans) for current work and `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the source of truth.
+## Roadmap
+
+Tasks are managed through commands; completed tasks are deleted, not kept as
+"done".
+
+- In OpenCode: `/roadmap`, `/roadmap/add`, `/roadmap/show`, `/roadmap/update`,
+  `/roadmap/remove`, `/roadmap/prune`, `/roadmap/help`.
+- Outside OpenCode: `python3 scripts/roadmap.py --help`.
+
+See `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the
+source of truth.
 
 ## Quick start
 
