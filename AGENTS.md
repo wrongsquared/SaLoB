@@ -4,7 +4,7 @@
 
 1. Branch from `main`: `<type>/<name>` (`feature`, `fix`, `docs`, `chore`).
 2. Plan first. Ask before coding if the design, API contract or data model is unclear.
-3. Implement, then update `docs/roadmap.json` and `docs/GOTCHAS.md` when behaviour or known traps change.
+3. Implement. Use the `/roadmap` commands for tasks and delete them when done; update `docs/GOTCHAS.md` when behaviour or known traps change.
 4. Commit as `type(scope): description`; let the hooks run.
 5. PR: what changed, why, and the risks. Get a review.
 
@@ -14,6 +14,12 @@ Domain rules:
 - Backend: `backend/BACKEND.md`
 - Agent guardrails: `backend/AGENTS.md`, `frontend/AGENTS.md`
 - API: springdoc is the source. Read `/v3/api-docs` or `contracts/<service>/openapi.json`; never hand-write specs.
+
+## Roadmap
+
+Manage tasks with `/roadmap`, `/roadmap/add`, `/roadmap/show`,
+`/roadmap/update`, `/roadmap/remove` and `/roadmap/prune`. Do not read or edit
+`docs/roadmap.json` directly; it is blocked in the OpenCode config.
 
 ## Ports (host)
 
