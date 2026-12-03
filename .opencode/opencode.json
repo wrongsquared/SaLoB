@@ -3,5 +3,17 @@
   "autoupdate": true,
   "server": {
     "port": 4096
-  }
+  },
+  "permissions": [
+    {
+      "action": "read",
+      "resource": "docs/roadmap.json*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "docs/roadmap.json*",
+      "effect": "deny"
+    }
+  ]
 }

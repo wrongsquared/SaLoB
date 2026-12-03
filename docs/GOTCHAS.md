@@ -2,14 +2,14 @@
 
 Non-obvious traps, stale assumptions and known divergences. This is **not** a
 spec. The sources of truth are the code, `contracts/*/openapi.json`,
-`docs/roadmap.json`, the README and the AGENTS files.
+the `/roadmap` commands, the README and the AGENTS files.
 
 ## Where to look
 
 | Need | File |
 |---|---|
 | Quick start / architecture summary | `README.md` |
-| Current work, priorities, decisions | `docs/roadmap.json` |
+| Current work, priorities, decisions | `/roadmap` commands |
 | Agent rules (ports, K8s, deterministic checks) | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` |
 | Backend conventions | `backend/BACKEND.md` |
 | Frontend conventions | `frontend/FRONTEND.md` |
@@ -82,7 +82,7 @@ exceptions:
 - SSE `POST /api/chat/stream` can only return ProblemDetail before the stream
   starts; mid-stream errors are SSE events, not HTTP problem bodies.
 
-Tracked as `problem-detail-429` in `docs/roadmap.json`.
+Tracked as `problem-detail-429`; use `/roadmap/show problem-detail-429`.
 
 ### The flag → WTF path has no producer
 `WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes

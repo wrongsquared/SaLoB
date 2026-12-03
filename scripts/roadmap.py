@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Manage docs/roadmap.json.
+
+The roadmap is command-managed so agents do not need to read or edit the JSON
+directly. Finished tasks should be removed, not kept as "done" entries.
+"""
+
+import argparse
+import json
+import re
+import sys
+from datetime import date
+
+from validate_roadmap import ROADMAP, STATUSES, VERDICTS, validate
+
+DEFAULT_PHASE = "phase-1"
+
+
+def load():
+    if not ROADMAP.exists():
+        raise SystemExit(f"roadmap not found: {ROADMAP}")
+    try:
+        data = json.loads(ROADMAP.read_text())
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"roadmap is not valid JSON: {exc}")
+    return data
+
+
+def save(data):
+    errors = validate(data)
+    if errors:
+        raise SystemExit(
+            "refusing to write invalid roadmap:\n"
+            + "\n".join(f"  - {e}" for e in errors)
+        )
+    data["updated"] = date.today().isoformat()
+    ROADMAP.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def slugify(title):
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return slug or "task"
+
+
+def unique_id(data, base):
+    existing = {task["id"] for task in data["tasks"]}
+    if base not in existing:
+        return base
+    suffix = 2
+    while f"{base}-{suffix}" in existing:
+        suffix += 1
+    return f"{base}-{suffix}"
+
+
+def find(data, task_id):
+    for task in data["tasks"]:
+        if task["id"] == task_id:
+            return task
+    raise SystemExit(f"no such task: {task_id}")
+
+
+def list_tasks(data, status, verdict, include_done):
+    tasks = data["tasks"]
+    if not include_done:
+        tasks = [task for task in tasks if task["status"] != "done"]
+    if status:
+        tasks = [task for task in tasks if task["status"] == status]
+    if verdict:
+        tasks = [task for task in tasks if task["verdict"] == verdict]
+
+    if not tasks:
+        print("no matching tasks")
+        return
+
+    width = max(len(task["id"]) for task in tasks)
+    for task in tasks:
+        print(
+            f"{task['id']:<{width}}  {task['status']:<11}  {task['verdict']:<8}  {task['title']}"
+        )
+
+
+def cmd_list(args):
+    list_tasks(load(), args.status, args.verdict, args.all)
+
+
+def cmd_show(args):
+    print(json.dumps(find(load(), args.id), indent=2))
+
+
+def cmd_add(args):
+    data = load()
+    title = " ".join(args.title).strip()
+    if not title:
+        raise SystemExit("title is required")
+    task_id = args.id or unique_id(data, slugify(title))
+    if any(task["id"] == task_id for task in data["tasks"]):
+        raise SystemExit(f"task already exists: {task_id}")
+    if args.parent and not any(task["id"] == args.parent for task in data["tasks"]):
+        raise SystemExit(f"parent does not exist: {args.parent}")
+
+    data["tasks"].append(
+        {
+            "id": task_id,
+            "title": title,
+            "status": args.status,
+            "phase": args.phase,
+            "verdict": args.verdict,
+            "parent": args.parent,
+            "notes": args.notes or "",
+        }
+    )
+    save(data)
+    print(f"added {task_id}: {title}")
+
+
+def cmd_update(args):
+    data = load()
+    task = find(data, args.id)
+    if args.title:
+        task["title"] = " ".join(args.title)
+    if args.status:
+        task["status"] = args.status
+    if args.verdict:
+        task["verdict"] = args.verdict
+    if args.phase:
+        task["phase"] = args.phase
+    if args.parent is not None:
+        task["parent"] = args.parent or None
+    if args.notes is not None:
+        task["notes"] = args.notes
+    save(data)
+    print(f"updated {args.id}")
+
+
+def detach_children(data, removed_ids):
+    for task in data["tasks"]:
+        if task["parent"] in removed_ids:
+            task["parent"] = None
+
+
+def cmd_remove(args):
+    data = load()
+    task = find(data, args.id)
+    data["tasks"] = [
+        candidate for candidate in data["tasks"] if candidate["id"] != task["id"]
+    ]
+    detach_children(data, {task["id"]})
+    save(data)
+    print(f"removed {task['id']}: {task['title']}")
+
+
+def cmd_prune_done(args):
+    data = load()
+    removed = {task["id"] for task in data["tasks"] if task["status"] == "done"}
+    data["tasks"] = [task for task in data["tasks"] if task["status"] != "done"]
+    detach_children(data, removed)
+    save(data)
+    if removed:
+        print(f"removed {len(removed)} done task(s): {', '.join(sorted(removed))}")
+    else:
+        print("no done tasks")
+
+
+def cmd_validate(args):
+    errors = validate(load())
+    if errors:
+        raise SystemExit("roadmap invalid:\n" + "\n".join(f"  - {e}" for e in errors))
+    print("roadmap ok")
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("list", help="list active tasks by default")
+    p.add_argument("--status", choices=sorted(STATUSES))
+    p.add_argument("--verdict", choices=sorted(VERDICTS))
+    p.add_argument("--all", action="store_true", help="include done tasks")
+    p.set_defaults(func=cmd_list)
+
+    p = sub.add_parser("show", help="show one task as JSON")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("add", help="add a task")
+    p.add_argument("title", nargs="+")
+    p.add_argument("--id")
+    p.add_argument("--status", choices=sorted(STATUSES), default="todo")
+    p.add_argument("--verdict", choices=sorted(VERDICTS), default="medium")
+    p.add_argument("--phase", default=DEFAULT_PHASE)
+    p.add_argument("--parent")
+    p.add_argument("--notes")
+    p.set_defaults(func=cmd_add)
+
+    p = sub.add_parser("update", help="update a task")
+    p.add_argument("id")
+    p.add_argument("--title", nargs="+")
+    p.add_argument("--status", choices=sorted(STATUSES))
+    p.add_argument("--verdict", choices=sorted(VERDICTS))
+    p.add_argument("--phase")
+    p.add_argument("--parent")
+    p.add_argument("--notes")
+    p.set_defaults(func=cmd_update)
+
+    p = sub.add_parser("remove", help="delete a task")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_remove)
+
+    p = sub.add_parser("prune-done", help="delete every done task")
+    p.set_defaults(func=cmd_prune_done)
+
+    p = sub.add_parser("validate", help="validate the roadmap")
+    p.set_defaults(func=cmd_validate)
+
+    return parser
+
+
+def main():
+    args = build_parser().parse_args()
+    args.func(args)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

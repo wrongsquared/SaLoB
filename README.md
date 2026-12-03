@@ -16,7 +16,7 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
-See `docs/roadmap.json` for current work and `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the source of truth.
+See the `/roadmap` command (or `docs/roadmap.json` for humans) for current work and `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the source of truth.
 
 ## Quick start
 

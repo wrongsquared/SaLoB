@@ -21,6 +21,10 @@ npm-debug.log*
 dist/
 build/
 
+# Python
+__pycache__/
+*.pyc
+
 # Runtime log files (written by every service for Promtail/Loki). Keep the
 # directory itself tracked so Docker bind mounts do not create it root-owned.
 **/logs/*
