@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.salob.food_service.api.eatery.EateryController;
 import com.salob.food_service.api.eatery.EateryService;
 import com.salob.food_service.api.eatery_type.EateryTypeController;
@@ -66,7 +68,39 @@ class OpenApiSnapshotTest {
 				: Path.of("..", "..", "contracts", "food-service", "openapi.json").normalize();
 		assertThat(json).contains("\"ProblemDetail\"");
 		assertThat(json).contains("application/problem+json");
+
+		JsonNode root = new ObjectMapper().readTree(json);
+		assertSuccessRef(root, "/api/food-entries/historical-data/{foodEntryId}", "get", "FoodEntryHistoricalDTO");
+		assertSuccessRef(root, "/api/food-entries/{foodEntryId}/details", "get", "FoodEntryDetailedDTO");
+		assertSuccessRef(root, "/api/eateries/{eateryId}", "get", "EateryDetailedDTO");
+		assertThat(root.path("paths").path("/api/food-entries/submit").path("post").path("responses").has("200"))
+				.isTrue();
+		assertThat(root.path("paths").path("/api/food-entries/{foodEntryId}/vote").path("post").path("responses")
+				.has("200")).isTrue();
+		assertThat(root.path("paths").path("/api/eateries/{eateryId}/report-closed").path("post").path("responses")
+				.has("204")).isTrue();
+
+		JsonNode eateryMap = root.path("components").path("schemas").path("EateryMapDTO");
+		assertThat(eateryMap.path("required").toString()).contains("\"eateryId\"", "\"name\"", "\"latitude\"",
+				"\"longitude\"", "\"typeLabel\"");
+
+		JsonNode eateryDetailed = root.path("components").path("schemas").path("EateryDetailedDTO");
+		assertThat(eateryDetailed.path("properties").path("photoUrl").path("type").toString()).contains("\"null\"");
+
+		JsonNode preview = root.path("components").path("schemas").path("FoodEntryPreviewDTO");
+		assertThat(preview.path("properties").path("currentUserVote").path("type").toString()).contains("\"null\"");
+
+		JsonNode submission = root.path("components").path("schemas").path("FoodEntrySubmissionRequest");
+		assertThat(submission.path("required").toString()).contains("\"eateryId\"", "\"foodId\"", "\"priceSgCents\"");
+
 		Files.createDirectories(out.getParent());
 		Files.writeString(out, json + "\n");
+	}
+
+	private static void assertSuccessRef(JsonNode root, String path, String method, String schema) {
+		JsonNode response = root.path("paths").path(path).path(method).path("responses").path("200");
+		assertThat(response.isMissingNode()).as("%s %s has no 200 response", method, path).isFalse();
+		String ref = response.path("content").elements().next().path("schema").path("$ref").asText();
+		assertThat(ref).endsWith("/" + schema);
 	}
 }

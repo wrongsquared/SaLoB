@@ -9,6 +9,7 @@ import com.salob.food_service.api.eatery.dto.EaterySearchResultDTO;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -146,6 +147,7 @@ public class EateryController {
 	 * @return detailed eatery information with food previews
 	 */
 	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "OK", content = @Content(schema = @Schema(implementation = EateryDetailedDTO.class))),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/{eateryId}")
 	public ResponseEntity<EateryDetailedDTO> getEateryDetailed(@Valid @PathVariable UUID eateryId,
@@ -173,6 +175,9 @@ public class EateryController {
 	 *            the search query (partial eatery name)
 	 * @return matching eateries, or 204 No Content if none found
 	 */
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "OK", content = @Content(array = @ArraySchema(schema = @Schema(implementation = EateryPreviewDTO.class)))),
+			@ApiResponse(responseCode = "204", description = "No Content")})
 	@GetMapping("/search")
 	public ResponseEntity<List<EateryPreviewDTO>> searchForEateries(@Valid @RequestParam String search) {
 		List<EateryPreviewDTO> results = eateryService.searchForEateries(search);
@@ -223,7 +228,7 @@ public class EateryController {
 	 *            the reporting user's UUID (from X-User-Id header)
 	 * @return 204 No Content on success
 	 */
-	@ApiResponses({
+	@ApiResponses({@ApiResponse(responseCode = "204", description = "No Content"),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail"))),
 			@ApiResponse(responseCode = "409", description = "Conflict", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/{eateryId}/report-closed")
