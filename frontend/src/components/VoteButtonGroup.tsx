@@ -2,7 +2,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useAuthGuard } from '@/shared/hooks/useAuthGuard';
 import { useVote } from '@/shared/api/queries';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
-import type { FoodPreview } from '@/shared/types/api';
+import type { FoodPreview } from '@/shared/api/types';
 import type { ComponentProps } from 'react';
 
 function VoteBtn({ isUpvote, ...btnProps }: { isUpvote: boolean } & ComponentProps<'button'>) {

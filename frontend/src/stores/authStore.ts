@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { User } from '@/shared/types/api';
+import type { User } from '@/shared/api/types';
 
 interface AuthStore {
   token: string | null;

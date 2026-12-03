@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { centsToSgd } from '@/shared/utils';
-import type { FoodPreview } from '@/shared/types/api';
+import type { FoodPreview } from '@/shared/api/types';
 import VoteButtonGroup from '@/components/VoteButtonGroup';
 
 interface CommunityEntryRowProps {

@@ -59,13 +59,13 @@ export default function SubmissionWizardContent() {
           <ShieldCheck className="h-5 w-5 text-primary-600" />
         </div>
         <DialogTitle className="flex-1 text-lg">Submit Price Intelligence</DialogTitle>
-        <DialogClose asChild>
-          <Button variant="ghost" size="icon-sm" className="text-secondary-400 hover:text-secondary-600">
-            <span className="sr-only">Close</span>
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </Button>
+        <DialogClose
+          render={<Button variant="ghost" size="icon-sm" className="text-secondary-400 hover:text-secondary-600" />}
+        >
+          <span className="sr-only">Close</span>
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </DialogClose>
       </DialogHeader>
 

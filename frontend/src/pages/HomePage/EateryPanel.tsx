@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useMapStore } from '@/stores/mapStore';
 import { useAuthGuard } from '@/shared/hooks/useAuthGuard';
 import { useEateryDetail, useReportEateryClosed } from '@/shared/api/queries';
+import { ApiError } from '@/shared/api/http';
 import { X, Flag, Clock, Star } from 'lucide-react';
 import { centsToSgd } from '@/shared/utils';
-import type { FoodPreview } from '@/shared/types/api';
+import type { FoodPreview } from '@/shared/api/types';
 import VoteButtonGroup from '@/components/VoteButtonGroup';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
@@ -83,7 +83,7 @@ export default function EateryPanel() {
         await reportMutation.mutateAsync(reportTarget.id);
       } catch (err) {
         // 409 = this user already reported the eatery; fall through and mark it.
-        if (!isAxiosError(err) || err.response?.status !== 409) return;
+        if (!(err instanceof ApiError) || err.status !== 409) return;
       }
       useMapStore.getState().markEateryReported(reportTarget.id);
     })();

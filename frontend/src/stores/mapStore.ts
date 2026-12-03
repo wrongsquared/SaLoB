@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Bounds } from '@/shared/types/api';
+import type { Bounds } from '@/shared/api/types';
 
 interface MapStore {
   mode: 'eatery' | 'food';

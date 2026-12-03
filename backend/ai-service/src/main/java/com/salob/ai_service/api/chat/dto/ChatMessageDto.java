@@ -5,11 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ChatMessageDto(
-		@NotBlank
-		@Pattern(regexp = "(?i)^(user|assistant)$")
-		String role,
+		@NotBlank @Pattern(regexp = "^(user|assistant)$", flags = Pattern.Flag.CASE_INSENSITIVE) String role,
 
-		@NotBlank
-		@Size(max = 4_000)
-		String content) {
+		@NotBlank @Size(max = 4_000) String content) {
 }

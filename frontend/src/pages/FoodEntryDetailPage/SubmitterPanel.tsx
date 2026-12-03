@@ -1,5 +1,5 @@
 import { centsToSgd } from '@/shared/utils';
-import type { FoodEntryDetail, FoodHistoricalData } from '@/shared/types/api';
+import type { FoodEntryDetail, FoodHistoricalData } from '@/shared/api/types';
 
 interface SubmitterPanelProps {
   detail: FoodEntryDetail;

@@ -1,4 +1,4 @@
-import type { FoodPreview } from '@/shared/types/api';
+import type { FoodPreview } from '@/shared/api/types';
 import { centsToSgd } from '@/shared/utils';
 
 interface FoodEntryRowProps {

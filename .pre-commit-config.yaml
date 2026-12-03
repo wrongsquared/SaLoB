@@ -91,6 +91,15 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      - id: frontend-api-types
+        name: frontend-api-types (zod drift)
+        description: "Regenerate frontend Zod schemas in a temp dir and fail if they differ from src/shared/api/generated"
+        entry: bash -c 'cd frontend && node scripts/check-api-types.mjs 2>&1'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       - id: roadmap-validate
         name: roadmap-validate
         description: "Validate docs/roadmap.json structure and parent links"

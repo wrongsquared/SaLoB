@@ -199,9 +199,9 @@ export const handlers = [
       eateryAddress: '1 Example St, Singapore',
       submitterUsername: entry.submitterUsername,
       datePrices: [
-        { date: '2026-04-15', sgCents: 430, confidence: 25.0, entryCount: 1 },
-        { date: '2026-04-28', sgCents: 460, confidence: 62.3, entryCount: 2 },
-        { date: '2026-05-01', sgCents: entry.sgCents, confidence: 80.0, entryCount: 1 },
+        { date: '2026-04-15T00:00:00Z', sgCents: 430, confidence: 25.0, entryCount: 1 },
+        { date: '2026-04-28T00:00:00Z', sgCents: 460, confidence: 62.3, entryCount: 2 },
+        { date: '2026-05-01T00:00:00Z', sgCents: entry.sgCents, confidence: 80.0, entryCount: 1 },
       ],
       communityEntries: [entry].map((e) => ({ ...e, currentUserVote: userVotes.get(e.foodEntryId) ?? null })),
       consensusEntry: {
