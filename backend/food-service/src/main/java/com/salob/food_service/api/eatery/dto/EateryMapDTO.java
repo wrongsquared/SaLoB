@@ -1,5 +1,6 @@
 package com.salob.food_service.api.eatery.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,9 +26,14 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EateryMapDTO {
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	UUID eateryId;
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	String name;
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	double latitude;
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	double longitude;
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED)
 	String typeLabel;
 }

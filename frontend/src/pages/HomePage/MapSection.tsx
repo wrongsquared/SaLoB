@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useMapStore } from '@/stores/mapStore';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.css';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.Default.css';
+import type { Bounds } from '@/shared/api/types';
+import type { MapMode } from './useHomeState';
 import { EateryModeMarkers, FoodModeMarkers } from './MarkerLayers';
 
 L.Icon.Default.mergeOptions({
@@ -11,63 +14,55 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-function syncBounds(map: L.Map) {
+function boundsFromMap(map: L.Map): Bounds {
   const b = map.getBounds();
-  const center = map.getCenter();
-  const store = useMapStore.getState();
   const latSpan = (b.getNorthEast().lat - b.getSouthWest().lat) * 0.5;
   const lngSpan = (b.getNorthEast().lng - b.getSouthWest().lng) * 0.5;
-  const newBounds = {
+  return {
     minLat: Math.round((b.getSouthWest().lat - latSpan) * 1_000_000) / 1_000_000,
     maxLat: Math.round((b.getNorthEast().lat + latSpan) * 1_000_000) / 1_000_000,
     minLon: Math.round((b.getSouthWest().lng - lngSpan) * 1_000_000) / 1_000_000,
     maxLon: Math.round((b.getNorthEast().lng + lngSpan) * 1_000_000) / 1_000_000,
   };
-  const oldBounds = store.mapBounds;
-  if (
-    !oldBounds ||
-    oldBounds.minLat !== newBounds.minLat ||
-    oldBounds.maxLat !== newBounds.maxLat ||
-    oldBounds.minLon !== newBounds.minLon ||
-    oldBounds.maxLon !== newBounds.maxLon
-  ) {
-    store.setMapBounds(newBounds);
-  }
-  store.setMapCenter([center.lat, center.lng]);
-  store.setMapZoom(map.getZoom());
 }
 
-function BoundsTracker() {
+function BoundsTracker({ onBoundsChange }: { onBoundsChange: (bounds: Bounds) => void }) {
   const map = useMap();
 
-  const synbounds = (mapInstance: L.Map) => {
-    setTimeout(() => {
-      syncBounds(mapInstance);
-    }, 0);
-  };
+  const sync = useCallback(
+    (mapInstance: L.Map) => {
+      onBoundsChange(boundsFromMap(mapInstance));
+    },
+    [onBoundsChange],
+  );
 
   useEffect(() => {
-    syncBounds(map);
-  }, [map]);
-  // Prevents excessive updates
+    sync(map);
+  }, [map, sync]);
+
+  const syncSoon = (mapInstance: L.Map) => {
+    setTimeout(() => sync(mapInstance), 0);
+  };
+
   useMapEvents({
-    dragend: (e) => {
-      synbounds(e.target);
-    },
-    zoomend: (e) => {
-      synbounds(e.target);
-    },
+    dragend: (e) => syncSoon(e.target),
+    zoomend: (e) => syncSoon(e.target),
   });
 
   return null;
 }
 
-export default function MapSection() {
-  const mode = useMapStore((s) => s.mode);
+interface MapSectionProps {
+  mode: MapMode;
+  bounds: Bounds | null;
+  selectedFoods: string[];
+  onBoundsChange: (bounds: Bounds) => void;
+  onSelectEatery: (eateryId: string) => void;
+}
 
+export default function MapSection({ mode, bounds, selectedFoods, onBoundsChange, onSelectEatery }: MapSectionProps) {
   return (
     <div className="absolute inset-0 isolate">
-      {/* Map */}
       <MapContainer
         center={[1.3521, 103.8198]}
         zoom={13}
@@ -77,13 +72,16 @@ export default function MapSection() {
         scrollWheelZoom={true}
         doubleClickZoom={false}
       >
-        {/* Attribution */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <BoundsTracker />
-        {mode === 'eatery' ? <EateryModeMarkers /> : <FoodModeMarkers />}
+        <BoundsTracker onBoundsChange={onBoundsChange} />
+        {mode === 'eatery' ? (
+          <EateryModeMarkers bounds={bounds} onSelect={onSelectEatery} />
+        ) : (
+          <FoodModeMarkers bounds={bounds} selectedFoods={selectedFoods} />
+        )}
       </MapContainer>
     </div>
   );

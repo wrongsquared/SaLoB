@@ -1,13 +1,12 @@
 import { useAuthStore } from '@/stores/authStore';
-import { useAuthPromptStore } from '@/stores/authPromptStore';
 
 export function useAuthGuard() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const openAuthPrompt = useAuthPromptStore((s) => s.open);
+  const isAuthenticated = useAuthStore((s) => !!s.token);
+  const openPrompt = useAuthStore((s) => s.openPrompt);
 
   return (action: () => void) => {
     if (!isAuthenticated) {
-      openAuthPrompt();
+      openPrompt();
       return;
     }
     action();

@@ -303,6 +303,6 @@ public class EateryService {
 		if (!blk.isBlank() && !road.isBlank()) {
 			return "Blk " + blk + " " + road;
 		}
-		return result.address();
+		return result.address() != null ? result.address() : "";
 	}
 }

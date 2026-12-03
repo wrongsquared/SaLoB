@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.salob.ai_service.api.chat.ChatController;
 import com.salob.ai_service.api.chat.ChatService;
 import java.nio.file.Files;
@@ -23,13 +25,14 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * Writes the springdoc-generated OpenAPI snapshot to contracts/ai-service.
  *
- * <p>Web-slice only: no LLM, gRPC or database required.
+ * <p>
+ * Web-slice only: no LLM, gRPC or database required.
  */
 @WebMvcTest(controllers = ChatController.class, properties = "springdoc.querydsl.enabled=false")
 @AutoConfigureMockMvc(addFilters = false)
 @EnableConfigurationProperties(SpringDocConfigProperties.class)
-@Import({ SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class,
-		com.salob.ai_service.config.OpenApiConfig.class })
+@Import({SpringDocConfiguration.class, SpringDocWebMvcConfiguration.class,
+		com.salob.ai_service.config.OpenApiConfig.class})
 class OpenApiSnapshotTest {
 
 	@Autowired
@@ -50,6 +53,13 @@ class OpenApiSnapshotTest {
 
 		assertThat(json).contains("\"ProblemDetail\"");
 		assertThat(json).contains("application/problem+json");
+
+		JsonNode root = new ObjectMapper().readTree(json);
+		JsonNode chatMessage = root.path("components").path("schemas").path("ChatMessageDto");
+		assertThat(chatMessage.path("properties").path("content").path("minLength").asInt()).isGreaterThanOrEqualTo(1);
+		JsonNode chatRequest = root.path("components").path("schemas").path("ChatStreamRequest");
+		assertThat(chatRequest.path("properties").path("message").path("minLength").asInt()).isGreaterThanOrEqualTo(1);
+
 		Files.createDirectories(out.getParent());
 		Files.writeString(out, json + "\n");
 	}

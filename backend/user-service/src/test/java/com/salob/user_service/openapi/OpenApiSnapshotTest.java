@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.salob.user_service.api.auth.AuthController;
 import com.salob.user_service.api.auth.AuthService;
 import com.salob.user_service.api.auth.GoogleAuthService;
@@ -66,7 +68,28 @@ class OpenApiSnapshotTest {
 				: Path.of("..", "..", "contracts", "user-service", "openapi.json").normalize();
 		assertThat(json).contains("\"ProblemDetail\"");
 		assertThat(json).contains("application/problem+json");
+
+		JsonNode root = new ObjectMapper().readTree(json);
+		assertSuccessRef(root, "/api/auth/login", "post", "LoginResponse");
+		assertSuccessRef(root, "/api/auth/google", "post", "LoginResponse");
+		assertSuccessRef(root, "/api/users/me", "get", "MeResponse");
+		assertThat(root.path("paths").path("/api/auth/register").path("post").path("responses").has("204")).isTrue();
+		assertThat(root.path("paths").path("/api/auth/login").path("post").path("responses").path("200").path("content")
+				.has("application/json")).isTrue();
+
+		JsonNode me = root.path("components").path("schemas").path("MeResponse");
+		assertThat(me.path("required").toString()).contains("\"id\"", "\"email\"", "\"username\"", "\"roles\"",
+				"\"avatarUrl\"");
+		assertThat(me.path("properties").path("avatarUrl").path("type").toString()).contains("\"null\"");
+
 		Files.createDirectories(out.getParent());
 		Files.writeString(out, json + "\n");
+	}
+
+	private static void assertSuccessRef(JsonNode root, String path, String method, String schema) {
+		JsonNode response = root.path("paths").path(path).path(method).path("responses").path("200");
+		assertThat(response.isMissingNode()).as("%s %s has no 200 response", method, path).isFalse();
+		String ref = response.path("content").elements().next().path("schema").path("$ref").asText();
+		assertThat(ref).endsWith("/" + schema);
 	}
 }

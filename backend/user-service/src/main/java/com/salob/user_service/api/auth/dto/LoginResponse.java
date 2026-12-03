@@ -1,4 +1,6 @@
 package com.salob.user_service.api.auth.dto;
 
-public record LoginResponse(String jwt) {
+import io.swagger.v3.oas.annotations.media.Schema;
+
+public record LoginResponse(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String jwt) {
 }

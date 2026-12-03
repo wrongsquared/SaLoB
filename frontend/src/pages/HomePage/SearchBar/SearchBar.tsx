@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SearchResultsDropdown from './SearchResultsDropdown';
-import { useEaterySearchInput } from '@/shared/api/queries';
-import { useMapStore } from '@/stores/mapStore';
+import { useEaterySearchInput } from '../useEaterySearchInput';
 
 interface SearchBarProps {
-  // For whatever reason, if you want to display some text in the search bar
-  customDisplayValue?: string;
-
   placeholder?: string;
   inputClassName?: string;
   icon?: ReactNode;
-  onSelect?: (eateryId: string) => void;
+  onSelect: (eateryId: string) => void;
 }
 
 export default function SearchBar({
@@ -23,8 +19,6 @@ export default function SearchBar({
   const { input, setInput, items, isLoading, creatingName, selectItem } = useEaterySearchInput();
   const ref = useRef<HTMLDivElement>(null);
 
-  const selectEatery = useMapStore((s) => s.selectEatery);
-
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -36,13 +30,7 @@ export default function SearchBar({
   }, []);
 
   const handleSelectItem = async (item: (typeof items)[number]) => {
-    const success = await selectItem(item, (eateryId) => {
-      if (onSelect) {
-        onSelect(eateryId);
-      } else {
-        selectEatery(eateryId);
-      }
-    });
+    const success = await selectItem(item, onSelect);
     if (success) {
       setInput(item.name);
       setOpen(false);

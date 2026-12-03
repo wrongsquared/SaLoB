@@ -1,46 +1,53 @@
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useSubmitFoodEntry } from '@/shared/api/queries';
+import { getApiProblem } from '@/shared/api/problem';
 import { ShieldCheck, Building2, CircleCheck } from 'lucide-react';
-import { useState, useCallback } from 'react';
-import { useMapStore } from '@/stores/mapStore';
+import { useEffect, useState } from 'react';
 import SearchBar from '../SearchBar/SearchBar';
 import FoodSearchInput from './FoodSearchInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export default function SubmissionWizardContent() {
-  const { setWizardOpen, wizardPreselectedEateryId } = useMapStore();
-  const [eateryId, setEateryId] = useState<string | null>(wizardPreselectedEateryId);
-  const [foodId, setFoodId] = useState<string | null>(null);
-  const [selectedFood, setSelectedFood] = useState('');
+interface SubmissionWizardContentProps {
+  preselectedEateryId: string | null;
+  onClose: () => void;
+}
+
+export default function SubmissionWizardContent({ preselectedEateryId, onClose }: SubmissionWizardContentProps) {
+  const [eateryId, setEateryId] = useState<string | null>(preselectedEateryId);
+  const [food, setFood] = useState<{ id: string; name: string } | null>(null);
   const [priceCents, setPriceCents] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
 
   const submitMutation = useSubmitFoodEntry();
 
-  const handleClose = useCallback(() => {
-    setWizardOpen(false, null);
-  }, [setWizardOpen]);
-
   const submitting = submitMutation.isPending;
-  const canSubmit = eateryId && foodId && priceCents && !submitting;
+  const canSubmit = Boolean(eateryId && food && priceCents && !submitting);
+
+  useEffect(() => {
+    if (!showSuccess) return;
+    const timer = setTimeout(onClose, 1800);
+    return () => clearTimeout(timer);
+  }, [showSuccess, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!eateryId || !food || !canSubmit) return;
 
     const price = Math.round(parseFloat(priceCents) * 100);
     if (isNaN(price) || price <= 0) return;
 
-    await submitMutation.mutateAsync({
-      eateryId,
-      foodId,
-      priceSgCents: price,
-    });
-
-    setShowSuccess(true);
-    setTimeout(() => handleClose(), 1800);
+    try {
+      await submitMutation.mutateAsync({
+        eateryId,
+        foodId: food.id,
+        priceSgCents: price,
+      });
+      setShowSuccess(true);
+    } catch {
+      // The mutation error is rendered below.
+    }
   };
 
   return (
@@ -59,13 +66,13 @@ export default function SubmissionWizardContent() {
           <ShieldCheck className="h-5 w-5 text-primary-600" />
         </div>
         <DialogTitle className="flex-1 text-lg">Submit Price Intelligence</DialogTitle>
-        <DialogClose asChild>
-          <Button variant="ghost" size="icon-sm" className="text-secondary-400 hover:text-secondary-600">
-            <span className="sr-only">Close</span>
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </Button>
+        <DialogClose
+          render={<Button variant="ghost" size="icon-sm" className="text-secondary-400 hover:text-secondary-600" />}
+        >
+          <span className="sr-only">Close</span>
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </DialogClose>
       </DialogHeader>
 
@@ -76,7 +83,7 @@ export default function SubmissionWizardContent() {
             placeholder="Search for hawker centre or market..."
             inputClassName="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 pl-11 text-sm text-secondary-900 placeholder-secondary-400 outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
             icon={<Building2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-400" />}
-            onSelect={(id) => setEateryId(id)}
+            onSelect={setEateryId}
           />
           {eateryId && <p className="text-xs text-primary-600">Selected eatery</p>}
         </div>
@@ -86,13 +93,8 @@ export default function SubmissionWizardContent() {
             <Label className="mb-1.5 block text-xs font-semibold tracking-wide text-secondary-500 uppercase">
               Food
             </Label>
-            <FoodSearchInput
-              onSelect={(id, name) => {
-                setFoodId(id);
-                setSelectedFood(name);
-              }}
-            />
-            {selectedFood && <p className="mt-1 text-xs text-primary-600">{selectedFood}</p>}
+            <FoodSearchInput onSelect={(id, name) => setFood({ id, name })} />
+            {food && <p className="mt-1 text-xs text-primary-600">{food.name}</p>}
           </div>
 
           <div className="col-span-2">
@@ -114,8 +116,14 @@ export default function SubmissionWizardContent() {
           </div>
         </div>
 
+        {submitMutation.isError && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {getApiProblem(submitMutation.error)?.detail ?? 'Could not submit the price. Please try again.'}
+          </p>
+        )}
+
         <DialogFooter className="mt-2">
-          <Button type="button" variant="ghost" onClick={handleClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button

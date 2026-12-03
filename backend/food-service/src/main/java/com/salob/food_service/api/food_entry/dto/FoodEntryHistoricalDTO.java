@@ -1,5 +1,6 @@
 package com.salob.food_service.api.food_entry.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
@@ -26,7 +27,12 @@ import lombok.Builder;
  *            - Full details of the consensus (best-confidence) entry
  */
 @Builder
-public record FoodEntryHistoricalDTO(String foodName, int sgCentsConsensusPrice, UUID eateryId, String eateryAddress,
-		String submitterUsername, List<DatePrice> datePrices, List<FoodEntryPreviewDTO> communityEntries,
-		FoodEntryDetailedDTO consensusEntry) {
+public record FoodEntryHistoricalDTO(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String foodName,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int sgCentsConsensusPrice,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID eateryId,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String eateryAddress,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String submitterUsername,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<DatePrice> datePrices,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<FoodEntryPreviewDTO> communityEntries,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED) FoodEntryDetailedDTO consensusEntry) {
 }

@@ -6,15 +6,9 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-public record ChatStreamRequest(
-		@Size(max = 100)
-		String conversationId,
+public record ChatStreamRequest(@Size(max = 100) String conversationId,
 
-		@NotBlank
-		@Size(max = 4_000)
-		String message,
+		@NotBlank @Size(min = 1, max = 4_000) String message,
 
-		@Valid
-		@Size(max = 20)
-		List<ChatMessageDto> history) {
+		@Valid @Size(max = 20) List<ChatMessageDto> history) {
 }

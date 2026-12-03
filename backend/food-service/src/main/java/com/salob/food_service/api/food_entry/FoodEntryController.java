@@ -30,6 +30,7 @@ public class FoodEntryController {
 	private final FoodEntryService foodEntryService;
 
 	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "OK", content = @Content(schema = @Schema(implementation = FoodEntryHistoricalDTO.class))),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/historical-data/{foodEntryId}")
 	public ResponseEntity<FoodEntryHistoricalDTO> getFoodEntryHistoricalData(@Valid @PathVariable UUID foodEntryId,
@@ -49,6 +50,7 @@ public class FoodEntryController {
 	}
 
 	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "OK", content = @Content(schema = @Schema(implementation = FoodEntryDetailedDTO.class))),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@GetMapping("/{foodEntryId}/details")
 	public ResponseEntity<FoodEntryDetailedDTO> getFoodEntryDetails(@Valid @PathVariable UUID foodEntryId) {
@@ -56,7 +58,7 @@ public class FoodEntryController {
 		return ResponseEntity.ok(details);
 	}
 
-	@ApiResponses({
+	@ApiResponses({@ApiResponse(responseCode = "204", description = "No Content"),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail"))),
 			@ApiResponse(responseCode = "409", description = "Conflict", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/submit")
@@ -64,16 +66,16 @@ public class FoodEntryController {
 			@RequestHeader(value = "Idempotency-Key", required = false) UUID idempotencyKey,
 			@Valid @RequestBody FoodEntrySubmissionRequest req) {
 		foodEntryService.submitFoodEntry(id, req, idempotencyKey);
-		return ResponseEntity.ok().build();
+		return ResponseEntity.noContent().build();
 	}
 
-	@ApiResponses({
+	@ApiResponses({@ApiResponse(responseCode = "204", description = "No Content"),
 			@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 	@PostMapping("/{foodEntryId}/vote")
 	public ResponseEntity<Void> castVote(@Valid @PathVariable UUID foodEntryId,
 			@Valid @RequestHeader("X-User-Id") UUID voterId, @Valid @RequestBody VoteRequest req) {
 		foodEntryService.castVote(voterId, foodEntryId, req.isUpvote());
-		return ResponseEntity.ok().build();
+		return ResponseEntity.noContent().build();
 	}
 
 	/**

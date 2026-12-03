@@ -1,50 +1,51 @@
 # Backend Guidelines
 
 ## Structure
-- Each service lives in its own folder (`api-gateway`, `food-service`, `user-service`, etc...); keep boundaries strict.
-- Shared contracts live in `shared-proto`; avoid shared business logic across services.
+
+- One folder per service (`api-gateway`, `food-service`, `user-service`, ...);
+  keep boundaries strict.
+- Shared contracts live in `shared-proto`; do not share business logic across
+  services.
 
 ## Build & Run
+
 - Use the Gradle wrapper (`./gradlew`) per service.
 - Keep Dockerfiles in sync with the service build.
 - Local infra dependencies belong in `backend/docker-compose.yaml`.
 
 ## Seeding Order (Critical)
-Services have a hard seeding dependency due to soft FKs via gRPC:
 
-1. **Start infra:** `docker compose up -d`
-2. **Create `.env` files:** `cp .env.example .env` in each service directory
-3. **Seed user-service first:** Run with dev profile (`SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`) — creates roles and users
-4. **Seed food-service second:** Run with dev profile (`SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`) — queries user-service via gRPC for user IDs, then seeds eateries, foods, entries, votes, and flags
-5. **Start api-gateway:** `./gradlew bootRun` (no seed data needed)
+Services have a hard seeding dependency through gRPC:
 
-**Never run food-service seeding before user-service seeding** — it will fail because no user IDs exist to reference.
+1. Start infra: `docker compose up -d`.
+2. Create `.env` files: `cp .env.example .env` in each service directory.
+3. Seed `user-service` first with `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+   — it creates roles and users.
+4. Seed `food-service` second with `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+   — it looks up user IDs via gRPC, then seeds eateries, foods, entries, votes
+   and flags.
+5. Start `api-gateway` with `./gradlew bootRun` (no seed data).
 
-## Testing
+Food-service seeding before user-service will fail because there are no user IDs
+to reference.
 
-### Seeded test data approach
-The seeders create realistic Singapore data (~70 eateries, 65 foods, randomized entries/votes). This is the primary testing strategy — run the services in dev profile and verify against live seeded data.
+## APIs & DTOs
 
-### MSW (Mock Service Worker)
-Strongly recommended for frontend tests. MSW intercepts HTTP at the network level in both Vitest unit tests and Playwright E2E tests, allowing:
-- No backend dependency for frontend tests
-- Fast, deterministic responses
-- Error state simulation
-- Consistent fixtures across test runs
-
-Add MSW setup:
-```
-npm install msw --save-dev
-npx msw init public/
-```
-
-## APIs & Data
 - Validate input at the service boundary.
 - Keep API changes backward compatible; ask before breaking changes.
+- HTTP DTOs carry `@Schema(requiredMode = ..., types = ...)` so springdoc emits
+  the right required/nullable shape. The generated contract is
+  `contracts/<service>/openapi.json`; never hand-write it.
+- Java records are positional: changing field order changes constructor calls.
+  Update builders and callers.
 
 ## Config & Security
+
 - Config via env; never commit secrets.
 - Enforce authn/authz server-side.
+- Security headers and rate limiting belong at the edge/gateway, not in each
+  controller.
 
 ## Infrastructure
+
 - Kubernetes manifests live in `backend/k8s/`; keep changes declarative.

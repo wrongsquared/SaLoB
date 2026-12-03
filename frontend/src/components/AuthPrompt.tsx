@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuthPromptStore } from '@/stores/authPromptStore';
+import { useAuthStore } from '@/stores/authStore';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { LogIn } from 'lucide-react';
 
 export default function AuthPrompt() {
-  const { isOpen, close } = useAuthPromptStore();
+  const isOpen = useAuthStore((s) => s.promptOpen);
+  const close = useAuthStore((s) => s.closePrompt);
   const navigate = useNavigate();
 
   return (

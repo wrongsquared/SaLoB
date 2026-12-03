@@ -4,6 +4,7 @@ import { problem } from './problem';
 const PROBLEM_HEADERS = { 'Content-Type': 'application/problem+json' } as const;
 
 const MOCK_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+const MOCK_OTHER_USER_ID = '550e8400-e29b-41d4-a716-446655440001';
 
 const EATERIES_MAP = [
   {
@@ -51,7 +52,7 @@ const FOOD_PREVIEWS = [
     upvotes: 23,
     downvotes: 2,
     photoPresignedUrl: '/mock/chicken-rice.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'foodie_alan',
     createdAt: '2026-05-01T10:00:00Z',
   },
@@ -62,7 +63,7 @@ const FOOD_PREVIEWS = [
     upvotes: 18,
     downvotes: 1,
     photoPresignedUrl: '/mock/laksa.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'spice_hunter',
     createdAt: '2026-04-28T12:30:00Z',
   },
@@ -73,7 +74,7 @@ const FOOD_PREVIEWS = [
     upvotes: 45,
     downvotes: 3,
     photoPresignedUrl: '/mock/kaya-toast.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'breakfast_club',
     createdAt: '2026-05-15T08:00:00Z',
   },
@@ -84,7 +85,7 @@ const FOOD_PREVIEWS = [
     upvotes: 31,
     downvotes: 4,
     photoPresignedUrl: '/mock/satay.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'grill_master',
     createdAt: '2026-05-10T19:00:00Z',
   },
@@ -95,28 +96,14 @@ const FOOD_PREVIEWS = [
     upvotes: 12,
     downvotes: 0,
     photoPresignedUrl: '/mock/fishball-noodles.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'noodle_whisperer',
     createdAt: '2026-05-12T11:00:00Z',
   },
 ];
 
-const FOOD_DB = [
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440001', foodName: 'Chicken Rice', photoUrl: '/mock/chicken-rice.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440002', foodName: 'Laksa', photoUrl: '/mock/laksa.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440003', foodName: 'Kaya Toast Set', photoUrl: '/mock/kaya-toast.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440004', foodName: 'Satay (10 sticks)', photoUrl: '/mock/satay.jpg' },
-  {
-    foodId: 'c3d4e5f6-e29b-41d4-a716-446655440005',
-    foodName: 'Fishball Noodles',
-    photoUrl: '/mock/fishball-noodles.jpg',
-  },
-];
-
 const reportedEateries = new Set<string>();
 const userVotes = new Map<string, boolean | null>(); // foodEntryId → currentUserVote (for MOCK_USER_ID)
-let nextFoodId = 6;
-
 function addCurrentUserVote(previews: typeof FOOD_PREVIEWS) {
   return previews.map((p) => ({
     ...p,
@@ -199,9 +186,9 @@ export const handlers = [
       eateryAddress: '1 Example St, Singapore',
       submitterUsername: entry.submitterUsername,
       datePrices: [
-        { date: '2026-04-15', sgCents: 430, confidence: 25.0, entryCount: 1 },
-        { date: '2026-04-28', sgCents: 460, confidence: 62.3, entryCount: 2 },
-        { date: '2026-05-01', sgCents: entry.sgCents, confidence: 80.0, entryCount: 1 },
+        { date: '2026-04-15T00:00:00Z', sgCents: 430, confidence: 25.0, entryCount: 1 },
+        { date: '2026-04-28T00:00:00Z', sgCents: 460, confidence: 62.3, entryCount: 2 },
+        { date: '2026-05-01T00:00:00Z', sgCents: entry.sgCents, confidence: 80.0, entryCount: 1 },
       ],
       communityEntries: [entry].map((e) => ({ ...e, currentUserVote: userVotes.get(e.foodEntryId) ?? null })),
       consensusEntry: {
@@ -267,19 +254,6 @@ export const handlers = [
     return HttpResponse.json(foodEntries);
   }),
 
-  http.post('/api/foods', async ({ request }) => {
-    await delay(80);
-    const body = (await request.json()) as { foodName: string };
-    const existing = FOOD_DB.find((f) => f.foodName.toLowerCase() === body.foodName.toLowerCase());
-    if (existing) {
-      return HttpResponse.json(existing);
-    }
-    const newId = `c3d4e5f6-e29b-41d4-a716-44665544000${nextFoodId++}`;
-    const newFood = { foodId: newId, foodName: body.foodName, photoUrl: '' };
-    FOOD_DB.push(newFood);
-    return HttpResponse.json(newFood);
-  }),
-
   http.post('/api/eateries/:eateryId/report-closed', async ({ params }) => {
     await delay(50);
     const key = params.eateryId as string;
@@ -292,6 +266,7 @@ export const handlers = [
 
   http.post('/api/auth/login', async ({ request }) => {
     await delay(150);
+    localStorage.removeItem('mock_expire_session');
     const body = (await request.json()) as { usernameOrEmail?: string; password?: string };
     if (!body.usernameOrEmail || !body.password) {
       return HttpResponse.json(problem(400, 'Missing credentials'), { status: 400, headers: PROBLEM_HEADERS });
@@ -301,6 +276,7 @@ export const handlers = [
 
   http.post('/api/auth/google', async ({ request }) => {
     await delay(200);
+    localStorage.removeItem('mock_expire_session');
     const body = (await request.json()) as { idToken?: string };
     if (!body.idToken) {
       return HttpResponse.json(problem(401, 'Missing idToken'), { status: 401, headers: PROBLEM_HEADERS });
@@ -355,6 +331,9 @@ export const handlers = [
 
   http.get('/api/users/me', async () => {
     await delay(50);
+    if (localStorage.getItem('mock_expire_session') === '1') {
+      return HttpResponse.json(problem(401, 'Session expired'), { status: 401, headers: PROBLEM_HEADERS });
+    }
     return HttpResponse.json({
       id: MOCK_USER_ID,
       email: 'testuser@salob.com',

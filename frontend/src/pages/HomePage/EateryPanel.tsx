@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { useMapStore } from '@/stores/mapStore';
 import { useAuthGuard } from '@/shared/hooks/useAuthGuard';
 import { useEateryDetail, useReportEateryClosed } from '@/shared/api/queries';
 import { X, Flag, Clock, Star } from 'lucide-react';
 import { centsToSgd } from '@/shared/utils';
-import type { FoodPreview } from '@/shared/types/api';
+import type { FoodPreview } from '@/shared/api/types';
 import VoteButtonGroup from '@/components/VoteButtonGroup';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
@@ -58,39 +56,29 @@ function FoodEntryCard({ entry }: { entry: FoodPreview }) {
   );
 }
 
-export default function EateryPanel() {
-  const selectedEateryId = useMapStore((s) => s.selectedEateryId);
-  const sidebarOpen = useMapStore((s) => s.sidebarOpen);
-  const selectEatery = useMapStore((s) => s.selectEatery);
-  const setSidebarOpen = useMapStore((s) => s.setSidebarOpen);
-  const setWizardOpen = useMapStore((s) => s.setWizardOpen);
-  const reportedEateryIds = useMapStore((s) => s.reportedEateryIds);
+interface EateryPanelProps {
+  selectedEateryId: string | null;
+  onClose: () => void;
+  onSubmitPrice: (eateryId: string) => void;
+}
 
+export default function EateryPanel({ selectedEateryId, onClose, onSubmitPrice }: EateryPanelProps) {
   const { data: eatery, isLoading, isError } = useEateryDetail(selectedEateryId);
   const reportMutation = useReportEateryClosed();
   const guard = useAuthGuard();
-  const [confirmReportOpen, setConfirmReportOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const isReported = selectedEateryId
-    ? reportedEateryIds.has(selectedEateryId) || (eatery?.hasUserReported ?? false)
-    : false;
+  const isReported = eatery?.hasUserReported ?? false;
 
   const handleConfirmReport = () => {
     if (!reportTarget) return;
-    void (async () => {
-      try {
-        await reportMutation.mutateAsync(reportTarget.id);
-      } catch (err) {
-        // 409 = this user already reported the eatery; fall through and mark it.
-        if (!isAxiosError(err) || err.response?.status !== 409) return;
-      }
-      useMapStore.getState().markEateryReported(reportTarget.id);
-    })();
+    reportMutation.mutate(reportTarget.id, {
+      onSettled: () => setReportTarget(null),
+    });
   };
   const { rating, reviews } = eatery ? computeRating(eatery.foodPreviews) : { rating: 0, reviews: 0 };
 
-  if (!sidebarOpen) return null;
+  if (!selectedEateryId) return null;
 
   return (
     <>
@@ -122,10 +110,7 @@ export default function EateryPanel() {
           )}
           <button
             type="button"
-            onClick={() => {
-              selectEatery(null);
-              setSidebarOpen(false);
-            }}
+            onClick={onClose}
             className="absolute right-2 top-2 rounded-full bg-black/40 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
             aria-label="Close sidebar"
           >
@@ -162,7 +147,7 @@ export default function EateryPanel() {
           {eatery && (
             <button
               type="button"
-              onClick={() => guard(() => setWizardOpen(true, eatery.eateryId))}
+              onClick={() => guard(() => onSubmitPrice(eatery.eateryId))}
               className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-primary-50 transition-colors hover:bg-primary-600"
             >
               + Submit Price
@@ -171,12 +156,7 @@ export default function EateryPanel() {
           {eatery && !isReported && (
             <button
               type="button"
-              onClick={() =>
-                guard(() => {
-                  setReportTarget({ id: eatery.eateryId, name: eatery.name });
-                  setConfirmReportOpen(true);
-                })
-              }
+              onClick={() => guard(() => setReportTarget({ id: eatery.eateryId, name: eatery.name }))}
               disabled={reportMutation.isPending}
               className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-secondary-500 transition-colors hover:text-red-500 disabled:opacity-40"
               aria-label="Report as closed"
@@ -232,17 +212,17 @@ export default function EateryPanel() {
           )}
         </div>
       </aside>
-      {reportTarget && (
-        <ConfirmDialog
-          open={confirmReportOpen}
-          onOpenChange={setConfirmReportOpen}
-          title="Report as Closed"
-          message={`Are you sure you want to report ${reportTarget.name} as permanently closed?`}
-          confirmLabel="Report"
-          onConfirm={handleConfirmReport}
-          variant="destructive"
-        />
-      )}
+      <ConfirmDialog
+        open={reportTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReportTarget(null);
+        }}
+        title="Report as Closed"
+        message={`Are you sure you want to report ${reportTarget?.name ?? 'this eatery'} as permanently closed?`}
+        confirmLabel="Report"
+        onConfirm={handleConfirmReport}
+        variant="destructive"
+      />
     </>
   );
 }

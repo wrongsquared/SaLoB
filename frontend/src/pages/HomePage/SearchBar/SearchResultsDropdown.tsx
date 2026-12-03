@@ -1,4 +1,4 @@
-import type { SearchFlattenedItem } from '@/shared/api/queries';
+import type { SearchFlattenedItem } from '../useEaterySearchInput';
 import SearchResultItem from './SearchResultItem';
 
 interface SearchResultsDropdownProps {

@@ -125,11 +125,11 @@
     {
       "id": "openapi-ts-codegen",
       "title": "OpenAPI -> TypeScript at compile time",
-      "status": "todo",
+      "status": "done",
       "phase": "phase-0",
       "verdict": "high",
       "parent": null,
-      "notes": "openapi-typescript or orval from contracts/*.json; tsc --noEmit fails on drift. Depends on problem-detail so generated types include the RFC 9457 envelope."
+      "notes": "Done with @hey-api/openapi-ts (zod-only plugin). Contracts -> generated zod.gen.ts per service -> z.infer aliases in shared/api/types.ts. Endpoint functions validate responses with the generated schemas; api:check runs in pre-push and fails on drift. Contract hardening added the missing success responses and required/nullable fields first."
     },
     {
       "id": "deterministic-tests",
@@ -269,11 +269,11 @@
     {
       "id": "frontend-flicker-state",
       "title": "Frontend flicker + global state bloat",
-      "status": "todo",
+      "status": "done",
       "phase": "phase-3",
       "verdict": "medium",
       "parent": null,
-      "notes": "Stabilise query keys, keepPreviousData, reserve layout. Shrink Zustand to map camera + modals."
+      "notes": "Removed global mapStore; HomePage map/selection/food/wizard state is local in useHomeState. Auth store is token + prompt only; current user is a TanStack Query and auth changes clear queries. Derived sidebar/wizard/reported state; moved UI search hooks into the page; deleted unused FoodEntryRow. Playwright auth/wizard/vote/detail coverage and screenshot baselines refreshed (16 passing)."
     },
     {
       "id": "package-upgrades",

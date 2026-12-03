@@ -1,10 +1,13 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
+import { useCurrentUser, useLogout } from '@/shared/api/queries';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const token = useAuthStore((s) => s.token);
+  const { data: user, isPending } = useCurrentUser();
+  const logout = useLogout();
 
   const handleLogout = () => {
     logout();
@@ -18,7 +21,7 @@ export default function Navbar() {
           <div className="text-xl font-extrabold text-primary-700">SaLoB</div>
         </NavLink>
         <div>
-          {isAuthenticated && user ? (
+          {user ? (
             <div className="flex items-center gap-3">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={user.avatarUrl ?? undefined} alt={user.username} />
@@ -33,6 +36,8 @@ export default function Navbar() {
                 Logout
               </button>
             </div>
+          ) : token && isPending ? (
+            <div className="h-8 w-8 animate-pulse rounded-full bg-gray-200" aria-label="Loading account" />
           ) : (
             <button
               type="button"

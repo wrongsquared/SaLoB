@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @Validated
 @ApiResponses({
+		@ApiResponse(responseCode = "200", description = "OK", content = @Content(schema = @Schema(implementation = MeResponse.class))),
 		@ApiResponse(responseCode = "404", description = "Not Found", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))})
 @RestController
 @RequestMapping("/api/users")

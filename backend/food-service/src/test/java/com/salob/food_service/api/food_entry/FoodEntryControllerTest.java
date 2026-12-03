@@ -76,14 +76,14 @@ class FoodEntryControllerTest {
 	}
 
 	@Test
-	void submitFoodEntry_returnsOk() throws Exception {
+	void submitFoodEntry_returnsNoContent() throws Exception {
 		UUID submitterId = UUID.randomUUID();
 		FoodEntrySubmissionRequest req = new FoodEntrySubmissionRequest(UUID.randomUUID(), UUID.randomUUID(), 500);
 
 		// POST /submit reads X-User-Id from header
 		mockMvc.perform(post("/api/food-entries/submit").header("X-User-Id", submitterId.toString())
 				.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(req)))
-				.andExpect(status().isOk());
+				.andExpect(status().isNoContent());
 
 		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class), isNull());
 	}
@@ -96,7 +96,7 @@ class FoodEntryControllerTest {
 
 		mockMvc.perform(post("/api/food-entries/submit").header("X-User-Id", submitterId.toString())
 				.header("Idempotency-Key", idempotencyKey.toString()).contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(req))).andExpect(status().isOk());
+				.content(objectMapper.writeValueAsString(req))).andExpect(status().isNoContent());
 
 		verify(foodEntryService).submitFoodEntry(eq(submitterId), any(FoodEntrySubmissionRequest.class),
 				eq(idempotencyKey));
