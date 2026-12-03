@@ -4,6 +4,7 @@ import { problem } from './problem';
 const PROBLEM_HEADERS = { 'Content-Type': 'application/problem+json' } as const;
 
 const MOCK_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+const MOCK_OTHER_USER_ID = '550e8400-e29b-41d4-a716-446655440001';
 
 const EATERIES_MAP = [
   {
@@ -51,7 +52,7 @@ const FOOD_PREVIEWS = [
     upvotes: 23,
     downvotes: 2,
     photoPresignedUrl: '/mock/chicken-rice.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'foodie_alan',
     createdAt: '2026-05-01T10:00:00Z',
   },
@@ -62,7 +63,7 @@ const FOOD_PREVIEWS = [
     upvotes: 18,
     downvotes: 1,
     photoPresignedUrl: '/mock/laksa.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'spice_hunter',
     createdAt: '2026-04-28T12:30:00Z',
   },
@@ -73,7 +74,7 @@ const FOOD_PREVIEWS = [
     upvotes: 45,
     downvotes: 3,
     photoPresignedUrl: '/mock/kaya-toast.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'breakfast_club',
     createdAt: '2026-05-15T08:00:00Z',
   },
@@ -84,7 +85,7 @@ const FOOD_PREVIEWS = [
     upvotes: 31,
     downvotes: 4,
     photoPresignedUrl: '/mock/satay.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'grill_master',
     createdAt: '2026-05-10T19:00:00Z',
   },
@@ -95,7 +96,7 @@ const FOOD_PREVIEWS = [
     upvotes: 12,
     downvotes: 0,
     photoPresignedUrl: '/mock/fishball-noodles.jpg',
-    submitterId: MOCK_USER_ID,
+    submitterId: MOCK_OTHER_USER_ID,
     submitterUsername: 'noodle_whisperer',
     createdAt: '2026-05-12T11:00:00Z',
   },

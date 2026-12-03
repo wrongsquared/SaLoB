@@ -18,6 +18,12 @@ spec. The sources of truth are the code, `contracts/*/openapi.json`,
 
 ## Gotchas
 
+### Leaflet `load` fires once
+Under React StrictMode the map mounts twice, so relying on Leaflet's `load`
+event misses the second mount. Use `useMap()` plus `useEffect` to sync on mount
+instead. Keep the map container `absolute inset-0` inside a `relative` parent
+with `isolate`, and the navbar `sticky top-0 z-50` above it.
+
 ### Boot 4 moved auto-configuration
 - Kafka auto-config is in `spring-boot-starter-kafka`, not `spring-kafka`.
 - Tracing auto-config is in `spring-boot-micrometer-tracing-opentelemetry`, not

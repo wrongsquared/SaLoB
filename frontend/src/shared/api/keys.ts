@@ -30,7 +30,6 @@ export const qk = {
   eateryDetail: (id: string | null) => [...QK.EATERIES_DETAIL, id] as const,
   eaterySearch: (q: string) => [...QK.EATERIES_SEARCH, q] as const,
   eaterySearchCombined: (q: string) => [...QK.EATERIES_SEARCH_COMBINED, q] as const,
-  eateryAllDetails: (b: Bounds | null) => ['eateries', 'all-details', roundBounds(b)] as const,
   foodSearch: (q: string) => [...QK.FOODS_SEARCH, q] as const,
   foodEntryWithinBounds: (b: Bounds | null) => [...QK.FOOD_ENTRIES_WITHIN_BOUNDS, roundBounds(b)] as const,
   foodEntryDetail: (id: string | null) => [...QK.FOOD_ENTRIES_DETAIL, id] as const,

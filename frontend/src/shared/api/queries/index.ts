@@ -4,12 +4,11 @@ export {
   useDefaultEateryTypeId,
   useEateriesWithinBounds,
   useEateryDetail,
-  useEaterySearch,
   useEaterySearchCombined,
   useEateryTypes,
   useReportEateryClosed,
 } from './useEateries';
-export { useCreateFood, useFoodSearch } from './useFoods';
+export { useFoodSearch } from './useFoods';
 export {
   useFoodEntriesWithinBounds,
   useFoodEntryDetail,

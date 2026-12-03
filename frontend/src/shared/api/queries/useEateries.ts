@@ -26,18 +26,6 @@ export function useEateryDetail(eateryId: string | null) {
   });
 }
 
-export function useEaterySearch(searchQuery: string) {
-  return useQuery({
-    queryKey: qk.eaterySearch(searchQuery),
-    queryFn: async () => {
-      if (!searchQuery.trim()) return [];
-      return api.eateries.search(searchQuery);
-    },
-    enabled: searchQuery.trim().length > 0,
-    staleTime: 30_000,
-  });
-}
-
 export function useEaterySearchCombined(searchQuery: string) {
   return useQuery({
     queryKey: qk.eaterySearchCombined(searchQuery),

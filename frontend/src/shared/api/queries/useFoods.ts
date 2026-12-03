@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../endpoints';
-import { QK, qk } from '../keys';
-import type { FoodCreationRequest } from '../types';
+import { qk } from '../keys';
 
 export function useFoodSearch(searchQuery: string) {
   return useQuery({
@@ -12,16 +11,5 @@ export function useFoodSearch(searchQuery: string) {
     },
     enabled: searchQuery.trim().length > 0,
     staleTime: 30_000,
-  });
-}
-
-export function useCreateFood() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (body: FoodCreationRequest) => api.foods.create(body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QK.FOODS_SEARCH });
-    },
   });
 }

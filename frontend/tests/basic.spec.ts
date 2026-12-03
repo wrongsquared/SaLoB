@@ -1,172 +1,201 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from '@playwright/test';
 
-test.describe("SaLoB smoke tests", () => {
-  test("homepage loads and shows map UI controls", async ({ page }) => {
-    await page.goto("/")
+async function login(page: Page) {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email').fill('test@example.com');
+  await page.getByPlaceholder('Password').fill('password');
+  await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+  await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible({ timeout: 5000 });
+}
 
-    const modeToggle = page.getByRole("radiogroup", { name: "Map mode" })
-    await expect(modeToggle).toBeVisible()
-    await expect(page.getByRole("radio", { name: "Eatery" })).toBeVisible()
-    await expect(page.getByRole("radio", { name: "Food" })).toBeVisible()
+async function openFirstEatery(page: Page) {
+  const marker = page.locator('.leaflet-marker-icon').first();
+  await expect(marker).toBeVisible({ timeout: 5000 });
+  await marker.click();
+  const sidebar = page.getByRole('dialog', { name: 'Eatery details' });
+  await expect(sidebar).toBeVisible({ timeout: 5000 });
+  return sidebar;
+}
 
-    const searchBar = page.getByPlaceholder("Search eateries...")
-    await expect(searchBar).toBeVisible()
+test.describe('SaLoB smoke tests', () => {
+  test('homepage loads and shows map UI controls', async ({ page }) => {
+    await page.goto('/');
 
-    const fab = page.getByLabel("Submit price")
-    await expect(fab).toBeVisible()
+    const modeToggle = page.getByRole('radiogroup', { name: 'Map mode' });
+    await expect(modeToggle).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Eatery' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Food' })).toBeVisible();
 
-    const leafletMap = page.locator(".leaflet-container")
-    await expect(leafletMap).toBeVisible()
-  })
+    const searchBar = page.getByPlaceholder('Search eateries...');
+    await expect(searchBar).toBeVisible();
 
-  test("mode toggle switches between eatery and food views", async ({ page }) => {
-    await page.goto("/")
-    await page.waitForTimeout(500)
+    const fab = page.getByLabel('Submit price');
+    await expect(fab).toBeVisible();
 
-    await page.getByRole("radio", { name: "Food" }).click({ force: true })
-    await expect(page.getByPlaceholder("Search foods to show on map... (max 5)")).toBeVisible({ timeout: 5000 })
+    const leafletMap = page.locator('.leaflet-container');
+    await expect(leafletMap).toBeVisible();
+  });
 
-    await page.getByRole("radio", { name: "Eatery" }).click({ force: true })
-    await expect(page.getByPlaceholder("Search eateries...")).toBeVisible({ timeout: 5000 })
-  })
+  test('mode toggle switches between eatery and food views', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForTimeout(500);
 
-  test("login page loads with branding", async ({ page }) => {
-    await page.goto("/login")
-    await expect(page.getByText("Keep Tabs on the Price of Living")).toBeVisible()
-  })
+    await page.getByRole('radio', { name: 'Food' }).click({ force: true });
+    await expect(page.getByPlaceholder('Search foods to show on map... (max 5)')).toBeVisible({ timeout: 5000 });
 
-  test("navigation links are present", async ({ page }) => {
-    await page.goto("/")
-    await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Analytics" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Reports" })).toBeVisible()
-  })
+    await page.getByRole('radio', { name: 'Eatery' }).click({ force: true });
+    await expect(page.getByPlaceholder('Search eateries...')).toBeVisible({ timeout: 5000 });
+  });
 
-  test("markers render on the map from bounds API", async ({ page }) => {
-    await page.goto("/")
+  test('login page loads with branding', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByText('Keep Tabs on the Price of Living')).toBeVisible();
+  });
 
-    await page.waitForResponse((response) =>
-      response.url().includes("/api/eateries/within-bounds") && response.status() === 200,
-    )
+  test('navbar shows the brand and login when signed out', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'SaLoB' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
+  });
 
-    const leafletMap = page.locator(".leaflet-container")
-    const markers = leafletMap.locator(".leaflet-marker-icon")
-    await expect(markers.first()).toBeVisible({ timeout: 5000 })
-  })
+  test('markers render on the map from bounds API', async ({ page }) => {
+    const bounds = page.waitForResponse(
+      (response) => response.url().includes('/api/eateries/within-bounds') && response.status() === 200,
+    );
+    await page.goto('/');
+    await bounds;
 
-  test("clicking a marker opens eatery sidebar", async ({ page }) => {
-    await page.goto("/")
+    const leafletMap = page.locator('.leaflet-container');
+    const markers = leafletMap.locator('.leaflet-marker-icon');
+    await expect(markers.first()).toBeVisible({ timeout: 5000 });
+  });
 
-    await page.waitForResponse((response) =>
-      response.url().includes("/api/eateries/within-bounds") && response.status() === 200,
-    )
+  test('clicking a marker opens eatery sidebar', async ({ page }) => {
+    await page.goto('/');
+    await openFirstEatery(page);
+  });
 
-    const firstMarker = page.locator(".leaflet-marker-icon").first()
-    await expect(firstMarker).toBeVisible({ timeout: 5000 })
-    await firstMarker.click()
+  test('signed-out FAB opens the login prompt', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Submit price').click();
+    await expect(page.getByRole('dialog', { name: 'Login Required' })).toBeVisible();
+  });
 
-    const sidebar = page.getByRole("dialog", { name: "Eatery details" })
-    await expect(sidebar).toBeVisible({ timeout: 5000 })
-  })
+  test('authenticated FAB opens the submission wizard', async ({ page }) => {
+    await login(page);
+    await page.getByLabel('Submit price').click();
 
-  test("submission wizard opens from FAB", async ({ page }) => {
-    await page.goto("/")
+    const dialog = page.getByRole('dialog', { name: 'Submit Price Intelligence' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByPlaceholder('Search for hawker centre or market...')).toBeVisible();
+  });
 
-    await page.getByLabel("Submit price").click()
+  test('submission wizard preselects the eatery opened in the sidebar', async ({ page }) => {
+    await login(page);
+    const sidebar = await openFirstEatery(page);
 
-    await expect(page.getByText("Select an eatery")).toBeVisible()
-  })
+    await sidebar.getByRole('button', { name: /Submit Price/ }).click();
 
-  test("eatery panel shows Report as Closed button", async ({ page }) => {
-    await page.goto("/")
+    const dialog = page.getByRole('dialog', { name: 'Submit Price Intelligence' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Selected eatery')).toBeVisible();
+  });
 
-    await page.waitForResponse((response) =>
-      response.url().includes("/api/eateries/within-bounds") && response.status() === 200,
-    )
+  test('eatery panel shows Report as Closed button', async ({ page }) => {
+    await login(page);
+    const sidebar = await openFirstEatery(page);
+    await expect(sidebar.getByLabel('Report as closed')).toBeVisible();
+  });
 
-    const firstMarker = page.locator(".leaflet-marker-icon").first()
-    await firstMarker.click()
+  test('food mode markers render from food entries API', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('radio', { name: 'Food' }).click({ force: true });
 
-    const sidebar = page.getByRole("dialog", { name: "Eatery details" })
-    await expect(sidebar).toBeVisible({ timeout: 5000 })
-    await expect(page.getByLabel("Report as closed")).toBeVisible()
-  })
+    const bounds = page.waitForResponse(
+      (response) => response.url().includes('/api/food-entries/within-bounds') && response.status() === 200,
+    );
+    await bounds;
 
-  test("food mode markers render from food entries API", async ({ page }) => {
-    await page.goto("/")
+    const leafletMap = page.locator('.leaflet-container');
+    const markers = leafletMap.locator('.leaflet-marker-icon');
+    await expect(markers.first()).toBeVisible({ timeout: 5000 });
+  });
 
-    await page.getByRole("radio", { name: "Food" }).click({ force: true })
+  test('submission wizard submits an entry', async ({ page }) => {
+    await login(page);
+    await page.getByLabel('Submit price').click();
 
-    await page.waitForResponse((response) =>
-      response.url().includes("/api/food-entries/within-bounds") && response.status() === 200,
-    )
+    const dialog = page.getByRole('dialog', { name: 'Submit Price Intelligence' });
+    await expect(dialog).toBeVisible();
 
-    const leafletMap = page.locator(".leaflet-container")
-    const markers = leafletMap.locator(".leaflet-marker-icon")
-    await expect(markers.first()).toBeVisible({ timeout: 5000 })
-  })
+    const eaterySearch = dialog.getByPlaceholder('Search for hawker centre or market...');
+    await eaterySearch.fill('Tian');
+    await expect(dialog.getByText('Tian Tian Hainanese Chicken Rice')).toBeVisible({ timeout: 5000 });
+    await dialog.getByText('Tian Tian Hainanese Chicken Rice').click();
+    await expect(dialog.getByText('Selected eatery')).toBeVisible();
 
-  test("submission wizard full flow — eatery, food, price, confirm", async ({ page }) => {
-    await page.goto("/")
+    const foodSearch = dialog.getByPlaceholder('e.g. Chicken Rice');
+    await foodSearch.fill('Chicken');
+    await expect(dialog.getByRole('button', { name: 'Chicken Rice' })).toBeVisible({ timeout: 5000 });
+    await dialog.getByRole('button', { name: 'Chicken Rice' }).click();
 
-    await page.getByLabel("Submit price").click()
-    await expect(page.getByText("Select an eatery")).toBeVisible()
+    await dialog.getByPlaceholder('0.00').fill('5.50');
+    await dialog.getByRole('button', { name: 'Submit Entry' }).click();
+    await expect(dialog.getByText('Price Submitted!')).toBeVisible({ timeout: 5000 });
+  });
 
-    const searchInput = page.getByRole("dialog", { name: "Submission wizard" }).getByPlaceholder("Search eateries...")
-    await searchInput.fill("Tian")
-    await page.waitForTimeout(400)
-    await page.getByText("Tian Tian Hainanese Chicken Rice").click()
+  test('vote retraction sends null', async ({ page }) => {
+    await login(page);
+    const sidebar = await openFirstEatery(page);
 
-    await expect(page.getByText("Select a food")).toBeVisible()
-    const foodSearch = page.getByPlaceholder("Search foods...")
-    await foodSearch.fill("Chicken")
-    await page.waitForTimeout(400)
-    await page.getByText("Chicken Rice").click()
+    const firstVote = page.waitForRequest(
+      (request) => request.url().includes('/vote') && request.method() === 'POST',
+    );
+    const detailReload = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return /\/api\/eateries\/[0-9a-f-]{36}$/.test(url.pathname) && response.request().method() === 'GET';
+    });
 
-    await expect(page.getByText("Enter the price")).toBeVisible()
-    const priceInput = page.getByPlaceholder("$0.00")
-    await priceInput.fill("5.50")
-    await page.getByText(/Continue.*\$5\.50/).click()
+    await sidebar.getByTitle('Upvote').first().click();
+    expect((await firstVote).postDataJSON()).toEqual({ isUpvote: true });
+    await detailReload;
+    await expect(sidebar.getByTitle('Remove upvote').first()).toBeVisible();
 
-    await expect(page.getByText("Confirm submission")).toBeVisible()
-    await expect(page.getByText("Tian Tian Hainanese Chicken Rice")).toBeVisible()
-    await expect(page.getByText("Chicken Rice", { exact: true })).toBeVisible()
-    await expect(page.getByText("$5.50")).toBeVisible()
+    const secondVote = page.waitForRequest(
+      (request) => request.url().includes('/vote') && request.method() === 'POST',
+    );
+    await sidebar.getByTitle('Remove upvote').first().click();
+    expect((await secondVote).postDataJSON()).toEqual({ isUpvote: null });
+  });
 
-    await page.getByRole("dialog", { name: "Submission wizard" }).getByRole("button", { name: "Submit" }).click()
-    await expect(page.getByText("Price submitted!")).toBeVisible({ timeout: 5000 })
-  })
+  test.describe('visual smoke tests', () => {
+    test('homepage default state screenshot', async ({ page }) => {
+      const bounds = page.waitForResponse(
+        (response) => response.url().includes('/api/eateries/within-bounds') && response.status() === 200,
+      );
+      await page.goto('/');
+      await bounds;
+      await page.waitForTimeout(1000);
+      await expect(page).toHaveScreenshot('homepage-default.png', { maxDiffPixels: 1000 });
+    });
 
-  test.describe("visual smoke tests", () => {
-    test("homepage default state screenshot", async ({ page }) => {
-      await page.goto("/")
-      await page.waitForResponse((response) =>
-        response.url().includes("/api/eateries/within-bounds") && response.status() === 200,
-      )
-      await page.waitForTimeout(1000)
-      await expect(page).toHaveScreenshot("homepage-default.png", { maxDiffPixels: 1000 })
-    })
+    test('eatery sidebar open screenshot', async ({ page }) => {
+      await page.goto('/');
+      await openFirstEatery(page);
+      await page.waitForTimeout(500);
+      await expect(page).toHaveScreenshot('homepage-sidebar-open.png', { maxDiffPixels: 1000 });
+    });
 
-    test("eatery sidebar open screenshot", async ({ page }) => {
-      await page.goto("/")
-      await page.waitForResponse((response) =>
-        response.url().includes("/api/eateries/within-bounds") && response.status() === 200,
-      )
-      const firstMarker = page.locator(".leaflet-marker-icon").first()
-      await expect(firstMarker).toBeVisible({ timeout: 5000 })
-      await firstMarker.click()
-      await page.waitForTimeout(500)
-      await expect(page).toHaveScreenshot("homepage-sidebar-open.png", { maxDiffPixels: 1000 })
-    })
+    test('food mode screenshot', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('radio', { name: 'Food' }).click({ force: true });
 
-    test("food mode screenshot", async ({ page }) => {
-      await page.goto("/")
-      await page.getByRole("radio", { name: "Food" }).click({ force: true })
-      await page.waitForResponse((response) =>
-        response.url().includes("/api/food-entries/within-bounds") && response.status() === 200,
-      )
-      await page.waitForTimeout(1000)
-      await expect(page).toHaveScreenshot("homepage-food-mode.png", { maxDiffPixels: 1000 })
-    })
-  })
-})
+      const bounds = page.waitForResponse(
+        (response) => response.url().includes('/api/food-entries/within-bounds') && response.status() === 200,
+      );
+      await bounds;
+      await page.waitForTimeout(1000);
+      await expect(page).toHaveScreenshot('homepage-food-mode.png', { maxDiffPixels: 1000 });
+    });
+  });
+});
