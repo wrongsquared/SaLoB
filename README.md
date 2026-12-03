@@ -32,8 +32,8 @@ source of truth.
 
 ```bash
 # 1. Env files (each service needs one)
-for d in backend/user-service backend/food-service backend/ai-service \
-         backend/api-gateway backend/minio backend/observability; do
+for d in backend/services/user-service backend/services/food-service backend/services/ai-service \
+         backend/services/api-gateway backend/infra/minio backend/infra/observability; do
   cp "$d/.env.example" "$d/.env"
 done
 
@@ -41,12 +41,12 @@ done
 (cd backend && docker compose up -d)
 
 # 3. Publish shared gRPC contracts (services resolve this from Maven Local)
-(cd backend/shared-proto && ./gradlew publishToMavenLocal)
+(cd backend/libs/shared-proto && ./gradlew publishToMavenLocal)
 
 # 4. Services — order matters (food-service seeds via user-service gRPC)
-(cd backend/user-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 1
-(cd backend/food-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 2
-(cd backend/api-gateway && ./gradlew bootRun)                               # terminal 3
+(cd backend/services/user-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 1
+(cd backend/services/food-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 2
+(cd backend/services/api-gateway && ./gradlew bootRun)                               # terminal 3
 
 # 5. Frontend
 (cd frontend && npm install && npm run dev)                                 # http://localhost:3000
@@ -61,7 +61,7 @@ kafka-exporter.
 
 | UI | URL | Notes |
 |---|---|---|
-| Grafana | http://localhost:3001 | admin credentials from `backend/observability/.env` |
+| Grafana | http://localhost:3001 | admin credentials from `backend/infra/observability/.env` |
 | Prometheus | http://localhost:9090 | targets: Status → Targets |
 | Tempo | http://localhost:3200 | OTLP HTTP ingest on `:4318` |
 | Loki | http://localhost:3100 | logs |
@@ -77,7 +77,8 @@ Every service exports:
 - metrics at `/actuator/prometheus` on its HTTP port (Prometheus scrapes
   `host.docker.internal`, because services run on the host);
 - OTLP traces to `http://localhost:4318/v1/traces` (Tempo);
-- ECS JSON logs to `<service>/logs/<service>.log`, shipped by Promtail.
+- ECS JSON logs to `backend/services/<service>/logs/<service>.log`, shipped by
+  Promtail.
 
 A `POST /api/food-entries/submit` trace spans the food-service HTTP request, the
 Kafka `wtf.entry.created send` producer span, and the user-service
@@ -88,7 +89,7 @@ Prometheus owns **9090**, so ai-service gRPC is **9091**. Promtail is upstream
 EOL — Grafana Alloy is the successor if this outgrows dev.
 
 All observability UIs and exporters are bound to `127.0.0.1` only. Grafana's
-example credentials are dev-only; change them in `backend/observability/.env`
+example credentials are dev-only; change them in `backend/infra/observability/.env`
 if you ever widen the bind address.
 
 ## Testing
@@ -112,18 +113,18 @@ Compose + host `bootRun` is the primary workflow. The Minikube path is:
 
 ```bash
 # 1. Jar + image per service (context = service directory)
-(cd backend/user-service && ./gradlew bootJar)
-docker build -t user-service:1.0 backend/user-service
+(cd backend/services/user-service && ./gradlew bootJar)
+docker build -t user-service:1.0 backend/services/user-service
 
 # 2. Make the image visible to the Minikube node
 minikube image load user-service:1.0
 
 # 3. Secrets + manifests
-cp backend/k8s/user-service/.env.example backend/k8s/user-service/.env
-cp backend/k8s/observability/.env.example backend/k8s/observability/.env
-# Shared Loki/Tempo/Grafana configs live in backend/observability, so kustomize
+cp backend/infra/k8s/user-service/.env.example backend/infra/k8s/user-service/.env
+cp backend/infra/k8s/observability/.env.example backend/infra/k8s/observability/.env
+# Shared Loki/Tempo/Grafana configs live in backend/infra/observability, so kustomize
 # needs the load-restrictor flag. `kubectl apply -k` does not expose it.
-kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -
+kubectl kustomize --load-restrictor LoadRestrictionsNone backend/infra/k8s | kubectl apply -f -
 
 # 4. Static :1.0 tag -> force a new pod
 kubectl rollout restart deployment/user-service
@@ -142,7 +143,7 @@ Notes:
   deployment after `.env` changes.
 - Kafka exposes a Minikube listener on `host.minikube.internal:9095`; host-run
   services use `localhost:9094`.
-- The in-cluster stack lives in `backend/k8s/observability`: Prometheus,
+- The in-cluster stack lives in `backend/infra/k8s/observability`: Prometheus,
   Grafana, Loki, Tempo, kafka-exporter and a Promtail DaemonSet. Services send
   OTLP to `http://tempo:4318/v1/traces`; Promtail reads `/var/log/pods`.
   Storage is `emptyDir` (ephemeral), which is fine for Minikube but not

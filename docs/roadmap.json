@@ -21,7 +21,7 @@
       "phase": "phase-0",
       "verdict": "medium",
       "parent": null,
-      "notes": "Manifests live in backend/k8s/observability and render. The live run was cut short by host memory pressure: node went NotReady with the Compose stack also up. Next agent: stop host observability containers; minikube start --memory=4096; copy backend/k8s/*/.env.example to .env (dev placeholders for GOOGLE_CLIENT_ID, GOOGLE_PLACES_API_KEY, DEEPSEEK_API_KEY); build jars + docker images + minikube image load; apply with kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -; verify Grafana :30030, Prometheus targets, Tempo traces, Loki {service=...}. Promtail uses docker:{} for this Docker-runtime profile; switch to cri:{} for containerd. Run scripts/validate_k8s.py and scripts/validate_k8s_env.py first."
+      "notes": "Manifests live in backend/infra/k8s/observability and render. The live run was cut short by host memory pressure: node went NotReady with the Compose stack also up. Next agent: stop host observability containers; minikube start --memory=4096; copy backend/infra/k8s/*/.env.example to .env (dev placeholders for GOOGLE_CLIENT_ID, GOOGLE_PLACES_API_KEY, DEEPSEEK_API_KEY); build jars + docker images + minikube image load; apply with kubectl kustomize --load-restrictor LoadRestrictionsNone backend/infra/k8s | kubectl apply -f -; verify Grafana :30030, Prometheus targets, Tempo traces, Loki {service=...}. Promtail uses docker:{} for this Docker-runtime profile; switch to cri:{} for containerd. Run scripts/validate_k8s.py and scripts/validate_k8s_env.py first."
     },
     {
       "id": "cve-guardrails",
@@ -31,15 +31,6 @@
       "verdict": "high",
       "parent": null,
       "notes": "OSV-Scanner (Gradle/npm/images) + Trivy, fail on HIGH. Renovate for upgrades. Keeps exact pins."
-    },
-    {
-      "id": "deterministic-tests",
-      "title": "Deterministic test execution",
-      "status": "todo",
-      "phase": "phase-0",
-      "verdict": "medium",
-      "parent": null,
-      "notes": "Fast unit tests pre-commit; Testcontainers + Playwright pre-push. Pin container versions."
     },
     {
       "id": "cache-stampede",
@@ -67,33 +58,6 @@
       "verdict": "medium",
       "parent": null,
       "notes": "Services are stateless. Gotchas: gRPC client-side LB via headless Service, PVCs, graceful SSE shutdown."
-    },
-    {
-      "id": "service-tls",
-      "title": "Certificates for services",
-      "status": "todo",
-      "phase": "phase-2",
-      "verdict": "medium",
-      "parent": null,
-      "notes": "TLS at gateway first; mTLS via cert-manager + NetworkPolicy is the real fix for the X-User-Id trust hole."
-    },
-    {
-      "id": "db-replication",
-      "title": "DB single-leader replication",
-      "status": "todo",
-      "phase": "phase-2",
-      "verdict": "medium",
-      "parent": null,
-      "notes": "Read replicas + AbstractRoutingDataSource. Replication lag vs cached reads; do after observability."
-    },
-    {
-      "id": "sonarqube",
-      "title": "SonarQube scanning",
-      "status": "todo",
-      "phase": "phase-2",
-      "verdict": "low",
-      "parent": null,
-      "notes": "Low signal at this code size; SpotBugs + Error Prone give more per effort."
     },
     {
       "id": "websockets-live-voting",
@@ -141,15 +105,6 @@
       "notes": "LLM plausibility check on newly created food types. AI decision final."
     },
     {
-      "id": "performance-testing",
-      "title": "k6 performance testing",
-      "status": "todo",
-      "phase": "features",
-      "verdict": "medium",
-      "parent": null,
-      "notes": "Scaffolding exists in backend/k6. Focus on within-bounds and search. Tier 2: Prometheus/Grafana."
-    },
-    {
       "id": "settings-page",
       "title": "Settings page",
       "status": "todo",
@@ -193,6 +148,15 @@
       "verdict": "high",
       "parent": null,
       "notes": "Full ai-service suite fails: AiServiceApplicationTests.contextLoads cannot determine a datasource driver. Add a test datasource/Testcontainers config or narrow the context test. Targeted snapshot/handler tests pass."
+    },
+    {
+      "id": "k8s-cleanup-parity",
+      "title": "Simplify K8s setup and keep it in parity with local dev",
+      "status": "todo",
+      "phase": "phase-0",
+      "verdict": "medium",
+      "parent": null,
+      "notes": "K8s has not been run in a while and parity with the Compose/host workflow is painful to maintain. Align in-cluster config with each service's .env/.env.example, remove drift between IntelliJ/agent-run services and the cluster, and adopt Helm or Kustomize overlays so one source of config drives both paths. Revisit before the next K8s task."
     }
   ]
 }

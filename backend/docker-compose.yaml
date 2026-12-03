@@ -4,7 +4,7 @@ services:
     image: redis:8.6.2-alpine
     container_name: salob-redis-api-gateway
     env_file:
-      - ./api-gateway/.env
+      - ./services/api-gateway/.env
     command: sh -c "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""
     ports:
       - "6380:6379"
@@ -16,20 +16,20 @@ services:
     image: postgres:17.9-alpine
     container_name: salob-db-user
     env_file:
-      - ./user-service/.env
+      - ./services/user-service/.env
     ports:
       - "5433:5432"
     volumes:
       - user_db_data:/var/lib/postgresql/data
       # Runs only on a fresh volume; see backend/scripts/create-readonly-role.sh
-      - ./user-service/init:/docker-entrypoint-initdb.d:ro
+      - ./services/user-service/init:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
 
   redis_user:
     image: redis:8.6.2-alpine
     container_name: salob-redis-user
     env_file:
-      - ./user-service/.env
+      - ./services/user-service/.env
     command: sh -c "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""
     ports:
       - "6381:6379"
@@ -41,20 +41,20 @@ services:
     image: postgis/postgis:17-3.5
     container_name: salob-db-food
     env_file:
-      - ./food-service/.env
+      - ./services/food-service/.env
     ports:
       - "5434:5432"
     volumes:
       - food_db_data:/var/lib/postgresql/data
       # Runs only on a fresh volume; see backend/scripts/create-readonly-role.sh
-      - ./food-service/init:/docker-entrypoint-initdb.d:ro
+      - ./services/food-service/init:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
 
   redis_food:
     image: redis:8.6.2-alpine
     container_name: salob-redis-food
     env_file:
-      - ./food-service/.env
+      - ./services/food-service/.env
     command: sh -c "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""
     ports:
       - "6382:6379"
@@ -112,7 +112,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=15d
     volumes:
-      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
@@ -124,13 +124,13 @@ services:
     image: grafana/grafana:12.3.0
     container_name: salob-grafana
     env_file:
-      - path: ./observability/.env
+      - path: ./infra/observability/.env
         required: false
     environment:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
-      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     ports:
       - "127.0.0.1:3001:3000"
@@ -146,7 +146,7 @@ services:
     command:
       - -config.file=/etc/loki/loki-config.yaml
     volumes:
-      - ./observability/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - ./infra/observability/loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
       - loki_data:/loki
     ports:
       - "127.0.0.1:3100:3100"
@@ -158,12 +158,12 @@ services:
     command:
       - -config.file=/etc/promtail/promtail-config.yaml
     volumes:
-      - ./observability/promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
+      - ./infra/observability/promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
       - promtail_data:/var/lib/promtail
-      - ./api-gateway/logs:/var/log/salob/api-gateway:ro
-      - ./user-service/logs:/var/log/salob/user-service:ro
-      - ./food-service/logs:/var/log/salob/food-service:ro
-      - ./ai-service/logs:/var/log/salob/ai-service:ro
+      - ./services/api-gateway/logs:/var/log/salob/api-gateway:ro
+      - ./services/user-service/logs:/var/log/salob/user-service:ro
+      - ./services/food-service/logs:/var/log/salob/food-service:ro
+      - ./services/ai-service/logs:/var/log/salob/ai-service:ro
     depends_on:
       - loki
     restart: unless-stopped
@@ -174,7 +174,7 @@ services:
     command:
       - -config.file=/etc/tempo/tempo.yaml
     volumes:
-      - ./observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ./infra/observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo_data:/var/tempo
     ports:
       - "127.0.0.1:4317:4317"
@@ -197,7 +197,7 @@ services:
     image: minio/minio:latest
     container_name: salob-minio
     env_file:
-      - ./minio/.env
+      - ./infra/minio/.env
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"
@@ -210,12 +210,12 @@ services:
     image: minio/mc:latest
     container_name: salob-minio-init
     env_file:
-      - ./minio/.env
+      - ./infra/minio/.env
     depends_on:
       - minio
     entrypoint: ["/bin/sh", "/scripts/init-buckets.sh"]
     volumes:
-      - ./minio/init-buckets.sh:/scripts/init-buckets.sh:ro
+      - ./infra/minio/init-buckets.sh:/scripts/init-buckets.sh:ro
     restart: "no"
 
 volumes:

@@ -2,9 +2,9 @@
 
 ## API Contracts
 
-- Springdoc generates `contracts/<service>/openapi.json`; never hand-write specs.
+- Springdoc generates `contracts/<service>-openapi.json`; never hand-write specs.
 - Generate Zod only with `npm run api:generate`:
-  `contracts/*/openapi.json` → `src/shared/api/generated/<service>/zod.gen.ts`
+  `contracts/*-openapi.json` → `src/shared/api/generated/<service>/zod.gen.ts`
   → `z.infer` aliases in `src/shared/api/types.ts`.
 - Never edit `generated/*/zod.gen.ts`. `npm run api:check` fails on drift and
   runs in pre-push.

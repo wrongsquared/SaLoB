@@ -3,7 +3,7 @@
 Read `frontend/FRONTEND.md` first. This file adds agent-specific guardrails.
 
 - Pin npm packages to exact versions (no `^`/`~`).
-- API shapes come from `contracts/*/openapi.json` and the generated Zod files.
+- API shapes come from `contracts/*-openapi.json` and the generated Zod files.
   Never hand-write a spec or edit `src/shared/api/generated/**`.
 - Tests use MSW, not a live backend.
 - Before claiming success: run the hooks, then `npx tsc --noEmit`,

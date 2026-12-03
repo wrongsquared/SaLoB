@@ -52,8 +52,14 @@ def main() -> int:
     failed = False
 
     for service in SERVICES:
-        app = ROOT / "backend" / service / "src/main/resources/application.yaml"
-        env = ROOT / "backend/k8s" / service / ".env.example"
+        app = (
+            ROOT
+            / "backend"
+            / "services"
+            / service
+            / "src/main/resources/application.yaml"
+        )
+        env = ROOT / "backend/infra/k8s" / service / ".env.example"
         if not app.exists() or not env.exists():
             print(f"k8s-env: missing {app} or {env}", file=sys.stderr)
             failed = True
@@ -74,7 +80,7 @@ def main() -> int:
             print(f"k8s-env: {service} has blank values: {blanks}")
 
     # The DeepSeek starter rejects a blank key at context startup.
-    deepseek = env_values(ROOT / "backend/k8s/ai-service/.env.example").get(
+    deepseek = env_values(ROOT / "backend/infra/k8s/ai-service/.env.example").get(
         "DEEPSEEK_API_KEY", ""
     )
     if not deepseek:

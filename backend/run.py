@@ -5,10 +5,13 @@ import shutil
 import time
 
 all_services = [
-    {"name": "Food Service", "path": "./food-service"},
-    {"name": "User Service", "path": "./user-service"},
-    {"name": "AI Service", "path": "./ai-service"},
-    {"name": "API Gateway", "path": "./api-gateway"},  # Gateway last is best practice
+    {"name": "Food Service", "path": "./services/food-service"},
+    {"name": "User Service", "path": "./services/user-service"},
+    {"name": "AI Service", "path": "./services/ai-service"},
+    {
+        "name": "API Gateway",
+        "path": "./services/api-gateway",
+    },  # Gateway last is best practice
 ]
 
 

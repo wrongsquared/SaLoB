@@ -67,7 +67,7 @@ repos:
       - id: java-format
         name: java-format (spotless)
         description: "Format all Java sources with Spotless (Eclipse formatter)"
-        entry: bash -c 'for dir in backend/food-service backend/user-service backend/api-gateway; do (cd "$dir" && ./gradlew spotlessApply 2>&1) || exit 1; done && git add -u'
+        entry: bash -c 'for dir in backend/services/food-service backend/services/user-service backend/services/api-gateway; do (cd "$dir" && ./gradlew spotlessApply 2>&1) || exit 1; done && git add -u'
         language: system
         pass_filenames: false
         always_run: true
@@ -76,7 +76,7 @@ repos:
       - id: backend-compile
         name: backend-compile
         description: "Compile all backend services with Gradle"
-        entry: bash -c 'for dir in backend/food-service backend/user-service backend/api-gateway; do (cd "$dir" && ./gradlew compileJava 2>&1) || exit 1; done'
+        entry: bash -c 'for dir in backend/services/food-service backend/services/user-service backend/services/api-gateway; do (cd "$dir" && ./gradlew compileJava 2>&1) || exit 1; done'
         language: system
         pass_filenames: false
         always_run: true
@@ -85,7 +85,7 @@ repos:
       - id: openapi-drift
         name: openapi-drift
         description: "Regenerate OpenAPI snapshots in a temp dir and fail if they differ from contracts/"
-        entry: bash -c 'set -e; tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT; for m in user-service food-service ai-service; do (cd "backend/$m" && OPENAPI_OUT_DIR="$tmp" ./gradlew test --tests "*OpenApiSnapshotTest*" --tests "*ControllerCoverageTest*" --rerun -q); done; if ! diff -ru contracts "$tmp"; then echo ""; echo "OpenAPI snapshots are stale. Regenerate and commit them:"; echo "  cd backend/<service> && ./gradlew test --tests \"*OpenApiSnapshotTest*\""; exit 1; fi'
+        entry: bash -c 'set -e; tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT; for m in user-service food-service ai-service; do (cd "backend/services/$m" && OPENAPI_OUT_DIR="$tmp" ./gradlew test --tests "*OpenApiSnapshotTest*" --tests "*ControllerCoverageTest*" --rerun -q); done; if ! diff -ru contracts "$tmp"; then echo ""; echo "OpenAPI snapshots are stale. Regenerate and commit them:"; echo "  cd backend/services/<service> && ./gradlew test --tests \"*OpenApiSnapshotTest*\""; exit 1; fi'
         language: system
         pass_filenames: false
         always_run: true
@@ -118,11 +118,11 @@ repos:
 
       - id: k8s-render
         name: k8s-render
-        description: "Render backend/k8s with example env files in a temp copy"
+        description: "Render backend/infra/k8s with example env files in a temp copy"
         entry: python3 scripts/validate_k8s.py
         language: system
         pass_filenames: false
-        files: ^(backend/k8s/.*|scripts/validate_k8s\.py)$
+        files: ^(backend/infra/k8s/.*|scripts/validate_k8s\.py)$
         stages: [pre-push]
 
       - id: k8s-env
@@ -131,7 +131,7 @@ repos:
         entry: python3 scripts/validate_k8s_env.py
         language: system
         pass_filenames: false
-        files: ^(backend/.*/src/main/resources/application\.yaml|backend/k8s/.*/\.env\.example|scripts/validate_k8s_env\.py)$
+        files: ^(backend/.*/src/main/resources/application\.yaml|backend/infra/k8s/.*/\.env\.example|scripts/validate_k8s_env\.py)$
         stages: [pre-push]
 
       - id: frontend-format
@@ -168,6 +168,6 @@ repos:
         args: [--severity=warning]
         exclude: |
           (?x)^(
-            backend/(shared-proto|scripts)/gradlew.*|
-            backend/(food-service|user-service|api-gateway)/gradlew.*
+            backend/(libs/shared-proto|scripts)/gradlew.*|
+            backend/services/(food-service|user-service|api-gateway)/gradlew.*
           )$

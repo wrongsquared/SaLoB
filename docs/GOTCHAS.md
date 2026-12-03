@@ -1,7 +1,7 @@
 # SaLoB Gotchas
 
 Non-obvious traps, stale assumptions and known divergences. This is **not** a
-spec. The sources of truth are the code, `contracts/*/openapi.json`,
+spec. The sources of truth are the code, `contracts/*-openapi.json`,
 the `/roadmap` commands, the README and the AGENTS files.
 
 ## Where to look
@@ -13,7 +13,7 @@ the `/roadmap` commands, the README and the AGENTS files.
 | Agent rules (ports, K8s, deterministic checks) | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` |
 | Backend conventions | `backend/BACKEND.md` |
 | Frontend conventions | `frontend/FRONTEND.md` |
-| API contract | `contracts/<service>/openapi.json` |
+| API contract | `contracts/<service>-openapi.json` |
 | WTF / confidence algorithms | `WtfRecalculationService`, `ConfidenceAlgorithm` (code) |
 
 ## Gotchas

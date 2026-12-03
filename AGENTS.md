@@ -13,7 +13,7 @@ Domain rules:
 - Frontend: `frontend/FRONTEND.md`
 - Backend: `backend/BACKEND.md`
 - Agent guardrails: `backend/AGENTS.md`, `frontend/AGENTS.md`
-- API: springdoc is the source. Read `/v3/api-docs` or `contracts/<service>/openapi.json`; never hand-write specs.
+- API: springdoc is the source. Read `/v3/api-docs` or `contracts/<service>-openapi.json`; never hand-write specs.
 
 ## Roadmap
 
@@ -33,7 +33,7 @@ Services, infra and tools share the host network namespace in local dev
 | `api-gateway` | 8081 | HTTP |
 | `user-service` | 8082 HTTP, 9092 gRPC | |
 | `food-service` | 8083 HTTP, 9093 gRPC | |
-| `ai-service` | 8084 HTTP, 9091 gRPC | K8s uses `GRPC_PORT=9090` (`backend/k8s/ai-service`) |
+| `ai-service` | 8084 HTTP, 9091 gRPC | K8s uses `GRPC_PORT=9090` (`backend/infra/k8s/ai-service`) |
 | Grafana | 3001 host, 30030 Minikube NodePort | UI (container listens on 3000) |
 | Prometheus | 9090 host; ClusterIP `prometheus:9090` in K8s | use `kubectl port-forward` in Minikube |
 | Loki | 3100 host; Service `loki:3100` in K8s | HTTP push/query |
@@ -46,7 +46,7 @@ Services, infra and tools share the host network namespace in local dev
 | MinIO | 9000 API, 9001 console | |
 
 Use a free port and update every copy: `docker-compose.yaml`, the local and
-`backend/k8s` `.env.example` files, `README.md`, `docs/GOTCHAS.md`, and this
+`backend/infra/k8s` `.env.example` files, `README.md`, `docs/GOTCHAS.md`, and this
 table. Check with `ss -ltn` and `(cd backend && docker compose config -q)`.
 
 Observability UIs/exporters bind to `127.0.0.1`. Kafka, Postgres, Redis and
@@ -56,7 +56,7 @@ network.
 ## Kubernetes
 
 Compose + host `bootRun` is the primary dev path. Minikube is secondary; see
-`backend/AGENTS.md` and `backend/k8s/`.
+`backend/AGENTS.md` and `backend/infra/k8s/`.
 
 ## Checks
 

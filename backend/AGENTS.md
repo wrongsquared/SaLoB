@@ -4,7 +4,7 @@ Read `backend/BACKEND.md` first. This file adds agent-specific guardrails.
 
 ## Build
 
-- After a `shared-proto` change: `cd backend/shared-proto && ./gradlew publishToMavenLocal`
+- After a `shared-proto` change: `cd backend/libs/shared-proto && ./gradlew publishToMavenLocal`
   before compiling a service.
 - Use the per-service wrapper.
 - After a dependency change, regenerate locks and checksums:
@@ -27,13 +27,13 @@ Read `backend/BACKEND.md` first. This file adds agent-specific guardrails.
 Compose + host `bootRun` is primary.
 
 ```bash
-(cd backend/<service> && ./gradlew bootJar)
-docker build -t <service>:1.0 backend/<service>
+(cd backend/services/<service> && ./gradlew bootJar)
+docker build -t <service>:1.0 backend/services/<service>
 minikube image load <service>:1.0
 
-cp backend/k8s/<service>/.env.example backend/k8s/<service>/.env
-cp backend/k8s/observability/.env.example backend/k8s/observability/.env
-kubectl kustomize --load-restrictor LoadRestrictionsNone backend/k8s | kubectl apply -f -
+cp backend/infra/k8s/<service>/.env.example backend/infra/k8s/<service>/.env
+cp backend/infra/k8s/observability/.env.example backend/infra/k8s/observability/.env
+kubectl kustomize --load-restrictor LoadRestrictionsNone backend/infra/k8s | kubectl apply -f -
 
 kubectl rollout restart deployment/<service>
 kubectl rollout status deployment/<service>
@@ -43,7 +43,7 @@ kubectl rollout status deployment/<service>
   `minikube docker-env`) is required.
 - Secret changes do not restart pods: rollout restart after env changes.
 - Validate with `python3 scripts/validate_k8s.py` and
-  `python3 scripts/validate_k8s_env.py`; never commit `backend/k8s/*/.env`.
+  `python3 scripts/validate_k8s_env.py`; never commit `backend/infra/k8s/*/.env`.
 - In-cluster LGTM uses `emptyDir`, so traces/logs are ephemeral.
 - Minikube + host Compose can exhaust the host. Stop host observability first,
   then `minikube start --memory=4096`.

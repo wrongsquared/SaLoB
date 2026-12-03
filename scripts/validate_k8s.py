@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render backend/k8s with example env files in a throwaway copy.
+"""Render backend/infra/k8s with example env files in a throwaway copy.
 
 This catches broken kustomization paths, secretGenerator env files, and
 malformed manifests without creating real `.env` files or leaking secrets.
@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-K8S = ROOT / "backend" / "k8s"
+K8S = ROOT / "backend" / "infra" / "k8s"
 SERVICES = ("api-gateway", "ai-service", "food-service", "user-service")
 
 
@@ -30,9 +30,12 @@ def main() -> int:
         # Mirror the repo layout so kustomization paths like
         # ../../observability/... resolve inside the temp tree.
         backend = Path(tmp) / "backend"
-        dst = backend / "k8s"
+        dst = backend / "infra" / "k8s"
         shutil.copytree(K8S, dst)
-        shutil.copytree(ROOT / "backend" / "observability", backend / "observability")
+        shutil.copytree(
+            ROOT / "backend" / "infra" / "observability",
+            backend / "infra" / "observability",
+        )
         # secretGenerator requires these files at render time.
         for example in dst.glob("*/.env.example"):
             shutil.copy(example, example.with_name(".env"))

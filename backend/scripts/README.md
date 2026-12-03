@@ -23,3 +23,10 @@ python scripts/seed_images.py
 
 - Food images: `src/main/resources/static/food-images/`
 - Eatery images: `src/main/resources/static/eatery-images/`
+
+## Other helpers (run from `backend/`)
+
+- `scripts/build_jars.py` — publish `shared-proto` and build bootJars.
+- `scripts/run_jars.py` — launch the built jars in terminal windows.
+- `scripts/create-readonly-role.sh` — one-time read-only Postgres role setup.
+- `scripts/useful-commands.txt` — Minikube/Kubernetes cheatsheet.

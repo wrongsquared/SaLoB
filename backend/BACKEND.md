@@ -2,10 +2,13 @@
 
 ## Structure
 
-- One folder per service (`api-gateway`, `food-service`, `user-service`, ...);
-  keep boundaries strict.
-- Shared contracts live in `shared-proto`; do not share business logic across
-  services.
+- Deployable services live under `backend/services/` (one folder each:
+  `api-gateway`, `food-service`, `user-service`, `ai-service`); keep boundaries
+  strict.
+- Shared contracts live in `backend/libs/shared-proto`; do not share business
+  logic across services.
+- Infrastructure and tooling live under `backend/infra/` (`k8s`, `observability`,
+  `minio`, `k6`).
 
 ## Build & Run
 
@@ -35,7 +38,7 @@ to reference.
 - Keep API changes backward compatible; ask before breaking changes.
 - HTTP DTOs carry `@Schema(requiredMode = ..., types = ...)` so springdoc emits
   the right required/nullable shape. The generated contract is
-  `contracts/<service>/openapi.json`; never hand-write it.
+  `contracts/<service>-openapi.json`; never hand-write it.
 - Java records are positional: changing field order changes constructor calls.
   Update builders and callers.
 
@@ -48,4 +51,4 @@ to reference.
 
 ## Infrastructure
 
-- Kubernetes manifests live in `backend/k8s/`; keep changes declarative.
+- Kubernetes manifests live in `backend/infra/k8s/`; keep changes declarative.
