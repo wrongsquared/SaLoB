@@ -18,8 +18,9 @@ Domain rules:
 ## Roadmap
 
 Manage tasks with `/roadmap`, `/roadmap/add`, `/roadmap/show`,
-`/roadmap/update`, `/roadmap/remove` and `/roadmap/prune`. Do not read or edit
-`docs/roadmap.json` directly; it is blocked in the OpenCode config.
+`/roadmap/update`, `/roadmap/remove`, `/roadmap/prune` and `/roadmap/help`.
+The deterministic CLI is `python3 scripts/roadmap.py --help`. Do not read or
+edit `docs/roadmap.json` directly; it is blocked in the OpenCode config.
 
 ## Ports (host)
 
