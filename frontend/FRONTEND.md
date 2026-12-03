@@ -13,7 +13,8 @@
   `axios`.
 - Endpoint functions validate responses with the generated Zod schema and throw
   `ApiError` for non-2xx responses.
-- Query URLs must exactly match the generated spec paths.
+- Endpoint paths match the generated spec after the `/api` base prefix from
+  `VITE_API_BASE_URL`.
 
 ## Structure
 
@@ -28,8 +29,8 @@
 
 - Props first. Use local state for local UI. Lift state only when siblings need
   it; use a scoped context if prop drilling becomes noisy.
-- Zustand is for session-level state only (currently auth). Do not put page UI
-  or server data in it.
+- Zustand is for session-level state only (token and auth prompt). Do not put
+  page UI or server data in it.
 - Server state belongs in TanStack Query. Never duplicate query data in global
   state.
 - Derive values instead of storing them (open/closed booleans from a selected
@@ -64,6 +65,9 @@ Bounds are rounded to 2 decimals to avoid floating-point cache misses.
 - Do not allow page zoom: `user-scalable=no, maximum-scale=1.0`; disable
   Leaflet double-click zoom.
 - Prefer optimistic UI for user actions; revert on error.
+- shadCN components live in `src/components/ui/`; install only what is used.
+- Use semantic Tailwind colors (`primary`, `secondary`, `accent`,
+  `destructive`, `muted`); do not hardcode hex values.
 
 ## Testing
 

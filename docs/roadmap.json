@@ -273,7 +273,7 @@
       "phase": "phase-3",
       "verdict": "medium",
       "parent": null,
-      "notes": "Removed global mapStore; HomePage map/selection/food/wizard state is local in useHomeState. Auth store is token + prompt only; current user is a TanStack Query and auth changes clear queries. Derived sidebar/wizard/reported state; moved UI search hooks into the page; deleted unused FoodEntryRow. Remaining Work: refresh stale Playwright auth/nav/screenshot tests."
+      "notes": "Removed global mapStore; HomePage map/selection/food/wizard state is local in useHomeState. Auth store is token + prompt only; current user is a TanStack Query and auth changes clear queries. Derived sidebar/wizard/reported state; moved UI search hooks into the page; deleted unused FoodEntryRow. Playwright auth/wizard/vote/detail coverage and screenshot baselines refreshed (16 passing)."
     },
     {
       "id": "package-upgrades",

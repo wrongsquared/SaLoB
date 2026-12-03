@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type CreateEateryInput } from '../endpoints';
+import { api } from '../endpoints';
 import { ApiError } from '../http';
 import { QK, qk } from '../keys';
-import type { Bounds, EateryDetail } from '../types';
+import type { Bounds, CreateEateryRequest, EateryDetail } from '../types';
 
 export function useEateriesWithinBounds(bounds: Bounds | null) {
   return useQuery({
@@ -37,7 +37,7 @@ export function useEaterySearchCombined(searchQuery: string) {
 
 export function useEateryTypes() {
   return useQuery({
-    queryKey: ['eatery-types'],
+    queryKey: qk.eateryTypes(),
     queryFn: () => api.eateries.types(),
     staleTime: 300_000,
   });
@@ -52,7 +52,7 @@ export function useCreateEatery() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: CreateEateryInput) => api.eateries.create(body),
+    mutationFn: (body: CreateEateryRequest) => api.eateries.create(body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QK.EATERIES_SEARCH });
       queryClient.invalidateQueries({ queryKey: QK.EATERIES_SEARCH_COMBINED });

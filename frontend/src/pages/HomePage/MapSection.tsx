@@ -2,6 +2,8 @@ import { useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.css';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.Default.css';
 import type { Bounds } from '@/shared/api/types';
 import type { MapMode } from './useHomeState';
 import { EateryModeMarkers, FoodModeMarkers } from './MarkerLayers';

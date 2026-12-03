@@ -73,10 +73,10 @@ class OpenApiSnapshotTest {
 		assertSuccessRef(root, "/api/food-entries/historical-data/{foodEntryId}", "get", "FoodEntryHistoricalDTO");
 		assertSuccessRef(root, "/api/food-entries/{foodEntryId}/details", "get", "FoodEntryDetailedDTO");
 		assertSuccessRef(root, "/api/eateries/{eateryId}", "get", "EateryDetailedDTO");
-		assertThat(root.path("paths").path("/api/food-entries/submit").path("post").path("responses").has("200"))
+		assertThat(root.path("paths").path("/api/food-entries/submit").path("post").path("responses").has("204"))
 				.isTrue();
 		assertThat(root.path("paths").path("/api/food-entries/{foodEntryId}/vote").path("post").path("responses")
-				.has("200")).isTrue();
+				.has("204")).isTrue();
 		assertThat(root.path("paths").path("/api/eateries/{eateryId}/report-closed").path("post").path("responses")
 				.has("204")).isTrue();
 		assertThat(root.path("paths").path("/api/eateries/search").path("get").path("responses").path("204")

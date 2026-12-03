@@ -19,10 +19,16 @@ spec. The sources of truth are the code, `contracts/*/openapi.json`,
 ## Gotchas
 
 ### Leaflet `load` fires once
-Under React StrictMode the map mounts twice, so relying on Leaflet's `load`
-event misses the second mount. Use `useMap()` plus `useEffect` to sync on mount
-instead. Keep the map container `absolute inset-0` inside a `relative` parent
-with `isolate`, and the navbar `sticky top-0 z-50` above it.
+Leaflet's `load` event fires once per map instance. Under React StrictMode the
+component can subscribe after that event has already fired, so the handler never
+runs. Use `useMap()` plus `useEffect` to sync on mount instead. Keep the map
+container `absolute inset-0` inside a `relative` parent with `isolate`, and the
+navbar `sticky top-0 z-50` above it.
+
+### Generated `int64` becomes `bigint`
+The Zod generator maps Java `long` to `bigint` (for example
+`FoodEntryDetailedDTO.submitterTenureDays`). Formatting works, but convert before
+arithmetic or JSON serialization.
 
 ### Boot 4 moved auto-configuration
 - Kafka auto-config is in `spring-boot-starter-kafka`, not `spring-kafka`.

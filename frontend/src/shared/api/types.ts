@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type {
+  zCreateEateryRequest,
   zDatePrice,
   zEateryDetailedDto,
   zEateryMapDto,
@@ -36,6 +37,7 @@ export type FoodEntryDetail = z.infer<typeof zFoodEntryDetailedDto>;
 export type DatePrice = z.infer<typeof zDatePrice>;
 export type FoodHistoricalData = z.infer<typeof zFoodEntryHistoricalDto>;
 export type FoodCreationRequest = z.infer<typeof zFoodCreationRequest>;
+export type CreateEateryRequest = z.infer<typeof zCreateEateryRequest>;
 export type FoodEntrySubmissionRequest = z.infer<typeof zFoodEntrySubmissionRequest>;
 export type EaterySearchCombinedResult = z.infer<typeof zEaterySearchResultDto>;
 export type OneMapEateryItem = z.infer<typeof zOneMapEateryDto>;

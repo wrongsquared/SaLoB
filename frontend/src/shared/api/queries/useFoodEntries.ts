@@ -45,7 +45,7 @@ export function useSubmitFoodEntry() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QK.EATERIES_DETAIL });
       queryClient.invalidateQueries({ queryKey: QK.EATERIES_WITHIN_BOUNDS });
-      queryClient.invalidateQueries({ queryKey: ['food-entries'] });
+      queryClient.invalidateQueries({ queryKey: QK.FOOD_ENTRIES_ALL });
     },
   });
 }

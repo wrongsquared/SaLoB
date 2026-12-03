@@ -1,5 +1,6 @@
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useSubmitFoodEntry } from '@/shared/api/queries';
+import { getApiProblem } from '@/shared/api/problem';
 import { ShieldCheck, Building2, CircleCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import SearchBar from '../SearchBar/SearchBar';
@@ -37,13 +38,16 @@ export default function SubmissionWizardContent({ preselectedEateryId, onClose }
     const price = Math.round(parseFloat(priceCents) * 100);
     if (isNaN(price) || price <= 0) return;
 
-    await submitMutation.mutateAsync({
-      eateryId,
-      foodId: food.id,
-      priceSgCents: price,
-    });
-
-    setShowSuccess(true);
+    try {
+      await submitMutation.mutateAsync({
+        eateryId,
+        foodId: food.id,
+        priceSgCents: price,
+      });
+      setShowSuccess(true);
+    } catch {
+      // The mutation error is rendered below.
+    }
   };
 
   return (
@@ -111,6 +115,12 @@ export default function SubmissionWizardContent({ preselectedEateryId, onClose }
             </div>
           </div>
         </div>
+
+        {submitMutation.isError && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {getApiProblem(submitMutation.error)?.detail ?? 'Could not submit the price. Please try again.'}
+          </p>
+        )}
 
         <DialogFooter className="mt-2">
           <Button type="button" variant="ghost" onClick={onClose}>

@@ -58,6 +58,11 @@ public class OpenApiConfig {
 						responses.forEach((status, response) -> {
 							if ("204".equals(status)) {
 								response.setContent(null);
+								return;
+							}
+							if (response.getContent() != null && response.getContent().containsKey("*/*")) {
+								var media = response.getContent().remove("*/*");
+								response.getContent().put("application/json", media);
 							}
 						});
 					});

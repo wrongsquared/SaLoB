@@ -36,6 +36,7 @@ export function useEaterySelection() {
           typeId: defaultTypeId,
         });
         onSelected(eatery.eateryId);
+        setCreatingName(null);
         return true;
       } catch {
         setCreatingName(null);

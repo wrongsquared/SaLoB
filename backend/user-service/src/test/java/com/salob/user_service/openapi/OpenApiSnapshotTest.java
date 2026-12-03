@@ -74,6 +74,8 @@ class OpenApiSnapshotTest {
 		assertSuccessRef(root, "/api/auth/google", "post", "LoginResponse");
 		assertSuccessRef(root, "/api/users/me", "get", "MeResponse");
 		assertThat(root.path("paths").path("/api/auth/register").path("post").path("responses").has("204")).isTrue();
+		assertThat(root.path("paths").path("/api/auth/login").path("post").path("responses").path("200").path("content")
+				.has("application/json")).isTrue();
 
 		JsonNode me = root.path("components").path("schemas").path("MeResponse");
 		assertThat(me.path("required").toString()).contains("\"id\"", "\"email\"", "\"username\"", "\"roles\"",

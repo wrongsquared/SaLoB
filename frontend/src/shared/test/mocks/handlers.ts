@@ -102,22 +102,8 @@ const FOOD_PREVIEWS = [
   },
 ];
 
-const FOOD_DB = [
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440001', foodName: 'Chicken Rice', photoUrl: '/mock/chicken-rice.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440002', foodName: 'Laksa', photoUrl: '/mock/laksa.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440003', foodName: 'Kaya Toast Set', photoUrl: '/mock/kaya-toast.jpg' },
-  { foodId: 'c3d4e5f6-e29b-41d4-a716-446655440004', foodName: 'Satay (10 sticks)', photoUrl: '/mock/satay.jpg' },
-  {
-    foodId: 'c3d4e5f6-e29b-41d4-a716-446655440005',
-    foodName: 'Fishball Noodles',
-    photoUrl: '/mock/fishball-noodles.jpg',
-  },
-];
-
 const reportedEateries = new Set<string>();
 const userVotes = new Map<string, boolean | null>(); // foodEntryId → currentUserVote (for MOCK_USER_ID)
-let nextFoodId = 6;
-
 function addCurrentUserVote(previews: typeof FOOD_PREVIEWS) {
   return previews.map((p) => ({
     ...p,
@@ -268,19 +254,6 @@ export const handlers = [
     return HttpResponse.json(foodEntries);
   }),
 
-  http.post('/api/foods', async ({ request }) => {
-    await delay(80);
-    const body = (await request.json()) as { foodName: string };
-    const existing = FOOD_DB.find((f) => f.foodName.toLowerCase() === body.foodName.toLowerCase());
-    if (existing) {
-      return HttpResponse.json(existing);
-    }
-    const newId = `c3d4e5f6-e29b-41d4-a716-44665544000${nextFoodId++}`;
-    const newFood = { foodId: newId, foodName: body.foodName, photoUrl: '' };
-    FOOD_DB.push(newFood);
-    return HttpResponse.json(newFood);
-  }),
-
   http.post('/api/eateries/:eateryId/report-closed', async ({ params }) => {
     await delay(50);
     const key = params.eateryId as string;
@@ -293,6 +266,7 @@ export const handlers = [
 
   http.post('/api/auth/login', async ({ request }) => {
     await delay(150);
+    localStorage.removeItem('mock_expire_session');
     const body = (await request.json()) as { usernameOrEmail?: string; password?: string };
     if (!body.usernameOrEmail || !body.password) {
       return HttpResponse.json(problem(400, 'Missing credentials'), { status: 400, headers: PROBLEM_HEADERS });
@@ -302,6 +276,7 @@ export const handlers = [
 
   http.post('/api/auth/google', async ({ request }) => {
     await delay(200);
+    localStorage.removeItem('mock_expire_session');
     const body = (await request.json()) as { idToken?: string };
     if (!body.idToken) {
       return HttpResponse.json(problem(401, 'Missing idToken'), { status: 401, headers: PROBLEM_HEADERS });
@@ -356,6 +331,9 @@ export const handlers = [
 
   http.get('/api/users/me', async () => {
     await delay(50);
+    if (localStorage.getItem('mock_expire_session') === '1') {
+      return HttpResponse.json(problem(401, 'Session expired'), { status: 401, headers: PROBLEM_HEADERS });
+    }
     return HttpResponse.json({
       id: MOCK_USER_ID,
       email: 'testuser@salob.com',

@@ -38,12 +38,11 @@ test.describe('SaLoB smoke tests', () => {
 
   test('mode toggle switches between eatery and food views', async ({ page }) => {
     await page.goto('/');
-    await page.waitForTimeout(500);
 
-    await page.getByRole('radio', { name: 'Food' }).click({ force: true });
+    await page.getByRole('radio', { name: 'Food' }).click();
     await expect(page.getByPlaceholder('Search foods to show on map... (max 5)')).toBeVisible({ timeout: 5000 });
 
-    await page.getByRole('radio', { name: 'Eatery' }).click({ force: true });
+    await page.getByRole('radio', { name: 'Eatery' }).click();
     await expect(page.getByPlaceholder('Search eateries...')).toBeVisible({ timeout: 5000 });
   });
 
@@ -108,17 +107,32 @@ test.describe('SaLoB smoke tests', () => {
   });
 
   test('food mode markers render from food entries API', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('radio', { name: 'Food' }).click({ force: true });
-
     const bounds = page.waitForResponse(
       (response) => response.url().includes('/api/food-entries/within-bounds') && response.status() === 200,
     );
+    await page.goto('/');
+    await page.getByRole('radio', { name: 'Food' }).click();
     await bounds;
 
     const leafletMap = page.locator('.leaflet-container');
     const markers = leafletMap.locator('.leaflet-marker-icon');
     await expect(markers.first()).toBeVisible({ timeout: 5000 });
+  });
+
+  test('food entry detail page loads generated payload', async ({ page }) => {
+    await page.goto('/food-entry/b2c3d4e5-e29b-41d4-a716-446655440001');
+    await expect(page.getByRole('heading', { name: 'Chicken Rice' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Community Entries')).toBeVisible();
+  });
+
+  test('401 logs out and clears the stored token', async ({ page }) => {
+    await login(page);
+
+    await page.evaluate(() => localStorage.setItem('mock_expire_session', '1'));
+    await page.reload();
+
+    await expect(page.getByRole('button', { name: 'Login' })).toBeVisible({ timeout: 5000 });
+    expect(await page.evaluate(() => localStorage.getItem('auth_token'))).toBeNull();
   });
 
   test('submission wizard submits an entry', async ({ page }) => {
@@ -140,7 +154,15 @@ test.describe('SaLoB smoke tests', () => {
     await dialog.getByRole('button', { name: 'Chicken Rice' }).click();
 
     await dialog.getByPlaceholder('0.00').fill('5.50');
+    const submit = page.waitForRequest(
+      (request) => request.url().includes('/food-entries/submit') && request.method() === 'POST',
+    );
     await dialog.getByRole('button', { name: 'Submit Entry' }).click();
+    expect((await submit).postDataJSON()).toEqual({
+      eateryId: 'a1b2c3d4-e29b-41d4-a716-446655440001',
+      foodId: 'b2c3d4e5-e29b-41d4-a716-446655440001',
+      priceSgCents: 550,
+    });
     await expect(dialog.getByText('Price Submitted!')).toBeVisible({ timeout: 5000 });
   });
 
@@ -156,15 +178,15 @@ test.describe('SaLoB smoke tests', () => {
       return /\/api\/eateries\/[0-9a-f-]{36}$/.test(url.pathname) && response.request().method() === 'GET';
     });
 
-    await sidebar.getByTitle('Upvote').first().click();
+    await sidebar.getByTitle('Upvote', { exact: true }).first().click();
     expect((await firstVote).postDataJSON()).toEqual({ isUpvote: true });
     await detailReload;
-    await expect(sidebar.getByTitle('Remove upvote').first()).toBeVisible();
+    await expect(sidebar.getByTitle('Remove upvote', { exact: true }).first()).toBeVisible();
 
     const secondVote = page.waitForRequest(
       (request) => request.url().includes('/vote') && request.method() === 'POST',
     );
-    await sidebar.getByTitle('Remove upvote').first().click();
+    await sidebar.getByTitle('Remove upvote', { exact: true }).first().click();
     expect((await secondVote).postDataJSON()).toEqual({ isUpvote: null });
   });
 
@@ -175,26 +197,25 @@ test.describe('SaLoB smoke tests', () => {
       );
       await page.goto('/');
       await bounds;
-      await page.waitForTimeout(1000);
+      await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible({ timeout: 5000 });
       await expect(page).toHaveScreenshot('homepage-default.png', { maxDiffPixels: 1000 });
     });
 
     test('eatery sidebar open screenshot', async ({ page }) => {
       await page.goto('/');
-      await openFirstEatery(page);
-      await page.waitForTimeout(500);
+      const sidebar = await openFirstEatery(page);
+      await expect(sidebar.getByText('Proprietary Pricing Index')).toBeVisible();
       await expect(page).toHaveScreenshot('homepage-sidebar-open.png', { maxDiffPixels: 1000 });
     });
 
     test('food mode screenshot', async ({ page }) => {
-      await page.goto('/');
-      await page.getByRole('radio', { name: 'Food' }).click({ force: true });
-
-      const bounds = page.waitForResponse(
+        const bounds = page.waitForResponse(
         (response) => response.url().includes('/api/food-entries/within-bounds') && response.status() === 200,
       );
+      await page.goto('/');
+      await page.getByRole('radio', { name: 'Food' }).click();
       await bounds;
-      await page.waitForTimeout(1000);
+      await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible({ timeout: 5000 });
       await expect(page).toHaveScreenshot('homepage-food-mode.png', { maxDiffPixels: 1000 });
     });
   });

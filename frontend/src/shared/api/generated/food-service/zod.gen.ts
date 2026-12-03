@@ -184,12 +184,22 @@ export const zCastVotePath = z.object({
   foodEntryId: z.uuid(),
 });
 
+/**
+ * No Content
+ */
+export const zCastVoteResponse = z.void();
+
 export const zSubmitFoodEntryBody = zFoodEntrySubmissionRequest;
 
 export const zSubmitFoodEntryHeaders = z.object({
   'X-User-Id': z.uuid(),
   'Idempotency-Key': z.uuid().optional(),
 });
+
+/**
+ * No Content
+ */
+export const zSubmitFoodEntryResponse = z.void();
 
 export const zCreateEateryBody = zCreateEateryRequest;
 

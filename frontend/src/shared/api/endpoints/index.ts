@@ -12,5 +12,4 @@ export const api = {
   foodEntries: foodEntriesApi,
 };
 
-export type { CreateEateryInput } from './eateries';
 export type { VoteInput } from './foodEntries';

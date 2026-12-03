@@ -134,7 +134,7 @@ export async function request<T = void>(path: string, options: RequestOptions<T>
         if (parsed.success) problem = parsed.data;
       }
 
-      if (response.status === 401) {
+      if (response.status === 401 && token) {
         useAuthStore.getState().logout();
         queryClient.removeQueries();
       }
