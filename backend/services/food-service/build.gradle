@@ -113,6 +113,16 @@ tasks.named('test') {
 	// Keep test logs out of logs/ so Promtail never ships them and a bootRun
 	// JVM and a test JVM cannot rotate the same file.
 	systemProperty 'logging.file.name', "build/test-logs/${project.name}.log"
+	systemProperty 'logging.logback.rollingpolicy.file-name-pattern',
+			"build/test-logs/${project.name}.log.%d{yyyy-MM-dd}.%i"
+}
+
+tasks.named('bootRun') {
+	// Pin an absolute path so logs always land in this service's logs/ even if
+	// Gradle is invoked from another working directory.
+	systemProperty 'logging.file.name', file("logs/${project.name}.log").absolutePath
+	systemProperty 'logging.logback.rollingpolicy.file-name-pattern',
+			file("logs/${project.name}.log.%d{yyyy-MM-dd}.%i").absolutePath
 }
 
 // Supply-chain determinism: gradle.lockfile + gradle/verification-metadata.xml

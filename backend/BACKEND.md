@@ -4,7 +4,8 @@
 
 - Deployable services live under `backend/services/` (one folder each:
   `api-gateway`, `food-service`, `user-service`, `ai-service`); keep boundaries
-  strict.
+  strict. Each folder has a `README.md` with setup, env requirements and
+  run/test commands.
 - Shared contracts live in `backend/libs/shared-proto`; do not share business
   logic across services.
 - Infrastructure and tooling live under `backend/infra/` (`k8s`, `observability`,
@@ -22,9 +23,9 @@ Services have a hard seeding dependency through gRPC:
 
 1. Start infra: `docker compose up -d`.
 2. Create `.env` files: `cp .env.example .env` in each service directory.
-3. Seed `user-service` first with `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+3. Seed `user-service` first with `SPRING_PROFILES_ACTIVE=seed ./gradlew bootRun`
    — it creates roles and users.
-4. Seed `food-service` second with `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+4. Seed `food-service` second with `SPRING_PROFILES_ACTIVE=seed ./gradlew bootRun`
    — it looks up user IDs via gRPC, then seeds eateries, foods, entries, votes
    and flags.
 5. Start `api-gateway` with `./gradlew bootRun` (no seed data).
@@ -44,7 +45,9 @@ to reference.
 
 ## Config & Security
 
-- Config via env; never commit secrets.
+- Config via env; never commit secrets. `RequiredEnvGuard` fails startup with a
+  checklist of missing/blank `${VAR}`s. Keep its `REQUIRED` list in sync with
+  `application*.yaml`; the guard test enforces this.
 - Enforce authn/authz server-side.
 - Security headers and rate limiting belong at the edge/gateway, not in each
   controller.

@@ -1,25 +1,12 @@
 {
-  "version": 1,
-  "updated": "2026-12-03",
-  "statuses": [
-    "done",
-    "in_progress",
-    "todo",
-    "blocked"
-  ],
-  "verdicts": [
-    "high",
-    "medium",
-    "low",
-    "optional"
-  ],
+  "updated": "2026-12-05",
   "tasks": [
     {
       "id": "k8s-observability-live-verify",
       "title": "Finish live Minikube observability verification",
       "status": "todo",
-      "phase": "phase-0",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "observability",
       "parent": null,
       "notes": "Manifests live in backend/infra/k8s/observability and render. The live run was cut short by host memory pressure: node went NotReady with the Compose stack also up. Next agent: stop host observability containers; minikube start --memory=4096; copy backend/infra/k8s/*/.env.example to .env (dev placeholders for GOOGLE_CLIENT_ID, GOOGLE_PLACES_API_KEY, DEEPSEEK_API_KEY); build jars + docker images + minikube image load; apply with kubectl kustomize --load-restrictor LoadRestrictionsNone backend/infra/k8s | kubectl apply -f -; verify Grafana :30030, Prometheus targets, Tempo traces, Loki {service=...}. Promtail uses docker:{} for this Docker-runtime profile; switch to cri:{} for containerd. Run scripts/validate_k8s.py and scripts/validate_k8s_env.py first."
     },
@@ -27,8 +14,8 @@
       "id": "cve-guardrails",
       "title": "Deterministic package/CVE guardrails",
       "status": "todo",
-      "phase": "phase-0",
-      "verdict": "high",
+      "priority": "high",
+      "feature": "security",
       "parent": null,
       "notes": "OSV-Scanner (Gradle/npm/images) + Trivy, fail on HIGH. Renovate for upgrades. Keeps exact pins."
     },
@@ -36,8 +23,8 @@
       "id": "cache-stampede",
       "title": "Fix cache stampede",
       "status": "todo",
-      "phase": "phase-1",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "caching",
       "parent": null,
       "notes": "sync=true, then Redis lock, then XFetch. Prove with k6 before/after."
     },
@@ -45,8 +32,8 @@
       "id": "cache-trim",
       "title": "Cache less, not more",
       "status": "todo",
-      "phase": "phase-1",
-      "verdict": "high",
+      "priority": "high",
+      "feature": "caching",
       "parent": null,
       "notes": "Keep only bbox/confidence/WTF. Drop unused user_wtf evictions. Every @CacheEvict is a correctness risk."
     },
@@ -54,8 +41,8 @@
       "id": "multi-instance-k8s",
       "title": "Multiple instances per service in Minikube",
       "status": "todo",
-      "phase": "phase-2",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "kubernetes",
       "parent": null,
       "notes": "Services are stateless. Gotchas: gRPC client-side LB via headless Service, PVCs, graceful SSE shutdown."
     },
@@ -63,8 +50,8 @@
       "id": "websockets-live-voting",
       "title": "WebSockets for live voting",
       "status": "todo",
-      "phase": "phase-3",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "realtime",
       "parent": null,
       "notes": "Live voting design draft was removed as stale; revisit only if real-time updates are prioritized."
     },
@@ -72,8 +59,8 @@
       "id": "chaos-load-tests",
       "title": "Load & durability tests + Chaos Mesh",
       "status": "todo",
-      "phase": "phase-3",
-      "verdict": "high",
+      "priority": "high",
+      "feature": "testing",
       "parent": null,
       "notes": "Kill consumers mid-processing to prove the inbox; poison-message DLQ proof. k6 scaffolding exists."
     },
@@ -81,8 +68,8 @@
       "id": "package-upgrades",
       "title": "Package upgrades",
       "status": "todo",
-      "phase": "phase-3",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "maintenance",
       "parent": null,
       "notes": "Via Renovate + OSV. Spring Boot 4 / Java 25 is bleeding edge; small batches."
     },
@@ -90,8 +77,8 @@
       "id": "eatery-closure-admin",
       "title": "Eatery closure admin review flow",
       "status": "todo",
-      "phase": "features",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "eateries",
       "parent": null,
       "notes": "Report-as-closed exists; needs threshold aggregation and admin review. Depends on admin RBAC."
     },
@@ -99,8 +86,8 @@
       "id": "ai-food-verification",
       "title": "AI food verification pipeline",
       "status": "todo",
-      "phase": "features",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "ai",
       "parent": null,
       "notes": "LLM plausibility check on newly created food types. AI decision final."
     },
@@ -108,8 +95,8 @@
       "id": "settings-page",
       "title": "Settings page",
       "status": "todo",
-      "phase": "features",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "frontend",
       "parent": null,
       "notes": "Profile editing, preferences. Deferred from MVP."
     },
@@ -117,8 +104,8 @@
       "id": "touchups-map-icons",
       "title": "Map icon visibility",
       "status": "todo",
-      "phase": "features",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "map",
       "parent": null,
       "notes": "14px icons are hard to see on OSM tiles. Consider stroke/shadow or tile dimming."
     },
@@ -126,8 +113,8 @@
       "id": "touchups-map-clusters",
       "title": "Map clustering aesthetics",
       "status": "todo",
-      "phase": "features",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "map",
       "parent": null,
       "notes": "Cluster numbers unreadable. Custom iconCreateFunction or stacked pins."
     },
@@ -135,8 +122,8 @@
       "id": "problem-detail-429",
       "title": "ProblemDetail for gateway rate-limit 429",
       "status": "todo",
-      "phase": "phase-1",
-      "verdict": "low",
+      "priority": "low",
+      "feature": "api",
       "parent": null,
       "notes": "RequestRateLimiterGatewayFilterFactory completes 429 before the WebExceptionHandler, so the body is empty. Needs a response-writing wrapper/global filter or a custom rate limiter. Rate limiting is currently disabled (99999), hence low."
     },
@@ -144,8 +131,8 @@
       "id": "ai-service-context-test",
       "title": "Fix ai-service contextLoads test datasource",
       "status": "todo",
-      "phase": "bugs",
-      "verdict": "high",
+      "priority": "high",
+      "feature": "testing",
       "parent": null,
       "notes": "Full ai-service suite fails: AiServiceApplicationTests.contextLoads cannot determine a datasource driver. Add a test datasource/Testcontainers config or narrow the context test. Targeted snapshot/handler tests pass."
     },
@@ -153,10 +140,28 @@
       "id": "k8s-cleanup-parity",
       "title": "Simplify K8s setup and keep it in parity with local dev",
       "status": "todo",
-      "phase": "phase-0",
-      "verdict": "medium",
+      "priority": "medium",
+      "feature": "kubernetes",
       "parent": null,
       "notes": "K8s has not been run in a while and parity with the Compose/host workflow is painful to maintain. Align in-cluster config with each service's .env/.env.example, remove drift between IntelliJ/agent-run services and the cluster, and adopt Helm or Kustomize overlays so one source of config drives both paths. Revisit before the next K8s task."
+    },
+    {
+      "id": "notification-service",
+      "title": "Add a notification service (email, push, in-app)",
+      "status": "todo",
+      "priority": "low",
+      "feature": "notifications",
+      "parent": null,
+      "notes": "Future service. Consume domain events from Kafka and deliver email/push/in-app notifications. Decide the provider (SMTP/SES/FCM) and whether it owns per-user preferences."
+    },
+    {
+      "id": "map-service",
+      "title": "Split map/search/geo concerns into a map-service",
+      "status": "todo",
+      "priority": "low",
+      "feature": "architecture",
+      "parent": null,
+      "notes": "Extract map and geo concerns (OneMap calls, bounds queries, clustering) from food-service once they grow. Keep the gateway routes stable and only split if the operational cost is justified."
     }
   ]
 }

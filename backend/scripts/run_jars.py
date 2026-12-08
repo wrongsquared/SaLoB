@@ -1,3 +1,9 @@
+"""Launch the built bootJars in terminal windows.
+
+Build first with `build_jars.py` (or `./gradlew bootJar`). Creates a local
+`.env` from `.env.example` when one is missing.
+"""
+
 import glob
 import os
 import platform

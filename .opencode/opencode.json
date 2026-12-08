@@ -7,12 +7,12 @@
   "permissions": [
     {
       "action": "read",
-      "resource": "docs/roadmap.json*",
+      "resource": "docs/tasks.json*",
       "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": "docs/roadmap.json*",
+      "resource": "docs/tasks.json*",
       "effect": "deny"
     }
   ]

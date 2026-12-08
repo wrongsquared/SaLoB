@@ -12,6 +12,16 @@ Read `backend/BACKEND.md` first. This file adds agent-specific guardrails.
   (skip `spotlessCheck` for `ai-service`; it is not in the pre-commit formatter).
 - Boot 4 auto-configuration traps: see `docs/GOTCHAS.md`.
 
+## Setup & environment
+
+- Each service reads `.env` via `spring.config.import`; copy `.env.example` first.
+- `RequiredEnvGuard` runs automatically and fails startup with a checklist when
+  a `${VAR}` from `application*.yaml` is missing or blank. When adding a new
+  `${VAR}`, add it to the service's `RequiredEnvGuard.REQUIRED`; the matching
+  test enforces sync. Context tests opt out with `app.env-guard.enabled=false`.
+- Per-service setup (external keys, JWT keystore, run/test commands) lives in
+  `backend/services/<service>/README.md`.
+
 ## Runtime
 
 - Seed order is strict: `user-service` before `food-service` (food seeds via user gRPC).
@@ -42,8 +52,7 @@ kubectl rollout status deployment/<service>
 - `imagePullPolicy: Never` means `minikube image load` (or building inside
   `minikube docker-env`) is required.
 - Secret changes do not restart pods: rollout restart after env changes.
-- Validate with `python3 scripts/validate_k8s.py` and
-  `python3 scripts/validate_k8s_env.py`; never commit `backend/infra/k8s/*/.env`.
+- K8s render/env checks run in pre-push; never commit `backend/infra/k8s/*/.env`.
 - In-cluster LGTM uses `emptyDir`, so traces/logs are ephemeral.
 - Minikube + host Compose can exhaust the host. Stop host observability first,
   then `minikube start --memory=4096`.
@@ -53,4 +62,5 @@ kubectl rollout status deployment/<service>
 - Run targeted tests for the changed service; the full suite belongs in CI.
 - Kafka consumers have unit-level guards only; broker-backed produce/consume is
   deferred to the chaos/load phase.
-- Do not add per-service `AGENTS.md` files; update this file or `BACKEND.md`.
+- Do not add per-service `AGENTS.md` files; per-service setup belongs in
+  `backend/services/<service>/README.md`.

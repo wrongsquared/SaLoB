@@ -6,7 +6,7 @@ then opens a terminal for the frontend.
 
 Usage:
   python3 scripts/boot_all.py         # normal profile
-  python3 scripts/boot_all.py --dev   # dev profile for food-service & user-service
+  python3 scripts/boot_all.py --seed  # seed profile for food-service & user-service
 """
 
 import argparse
@@ -38,9 +38,9 @@ def _open_terminal(name: str, cwd: str, cmd: list[str]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Boot all SaLoB services")
     parser.add_argument(
-        "--dev",
+        "--seed",
         action="store_true",
-        help="Use dev profile for food-service & user-service",
+        help="Use the seed profile for food-service & user-service",
     )
     args = parser.parse_args()
 
@@ -48,8 +48,8 @@ def main() -> None:
 
     # Backend in their own terminals (launched by backend/run.py)
     backend_cmd = ["python3", "run.py"]
-    if args.dev:
-        backend_cmd.append("--dev")
+    if args.seed:
+        backend_cmd.append("--seed")
     subprocess.Popen(backend_cmd, cwd=os.path.join(ROOT, "backend"))
     time.sleep(0.333)
 

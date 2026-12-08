@@ -10,7 +10,7 @@ import com.salob.user_service.storage.minio.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ import java.util.Set;
 
 @Slf4j
 @Component
-@Profile("dev")
+@ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true")
 @org.jspecify.annotations.NullMarked
 @RequiredArgsConstructor
 public class SeedDataRunner implements CommandLineRunner {

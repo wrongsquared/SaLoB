@@ -2,14 +2,13 @@
 
 Non-obvious traps, stale assumptions and known divergences. This is **not** a
 spec. The sources of truth are the code, `contracts/*-openapi.json`,
-the `/roadmap` commands, the README and the AGENTS files.
+the README and the AGENTS files.
 
 ## Where to look
 
 | Need | File |
 |---|---|
 | Quick start / architecture summary | `README.md` |
-| Current work, priorities, decisions | `/roadmap` commands |
 | Agent rules (ports, K8s, deterministic checks) | `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md` |
 | Backend conventions | `backend/BACKEND.md` |
 | Frontend conventions | `frontend/FRONTEND.md` |
@@ -17,6 +16,25 @@ the `/roadmap` commands, the README and the AGENTS files.
 | WTF / confidence algorithms | `WtfRecalculationService`, `ConfidenceAlgorithm` (code) |
 
 ## Gotchas
+
+### Env guard fails startup
+`RequiredEnvGuard` runs automatically and fails before beans are created when a
+`${VAR}` in `application*.yaml` is missing or blank. The message lists every
+offending key and shows the `cp` command; no separate command is needed. When
+adding a `${VAR}`, add it to the service's `RequiredEnvGuard.REQUIRED`; the
+matching test fails if the list and YAML drift. Context tests opt out with
+`app.env-guard.enabled=false`. With devtools active, a failed context can still
+end with `BUILD SUCCESSFUL`; the app did not start — check for
+`Application run failed`.
+
+### Service log paths are pinned by the launcher
+`application.yaml` uses a relative `logging.file.name: logs/<service>.log`, so a
+misset working directory would write logs outside the service. `bootRun`
+overrides both `logging.file.name` and the rolling pattern with absolute
+`<service>/logs/...` paths, and `run.py` / `run_jars.py` `cd` into the service
+directory. Tests write to `build/test-logs/` for both the active file and the
+rolling pattern. If you add a launcher, pin the absolute path (or run with cwd =
+the service directory) or logs will land in the repo root.
 
 ### Leaflet `load` fires once
 Leaflet's `load` event fires once per map instance. Under React StrictMode the
@@ -82,7 +100,7 @@ exceptions:
 - SSE `POST /api/chat/stream` can only return ProblemDetail before the stream
   starts; mid-stream errors are SSE events, not HTTP problem bodies.
 
-Tracked as `problem-detail-429`; use `/roadmap/show problem-detail-429`.
+Tracked as `problem-detail-429`.
 
 ### The flag → WTF path has no producer
 `WtfEventPublisher#publishFlagRaised` is never called, and no controller exposes

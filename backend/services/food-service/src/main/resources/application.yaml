@@ -5,7 +5,7 @@ app:
     secret-key: ${MINIO_SECRET_KEY}
     bucket: ${MINIO_BUCKET}
 onemap:
-  api-url: ${ONEMAP_API_URL:https://www.onemap.gov.sg}
+  api-url: ${ONEMAP_API_URL}
   email: ${ONEMAP_EMAIL}
   password: ${ONEMAP_PASSWORD}
 spring:

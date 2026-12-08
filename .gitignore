@@ -24,6 +24,7 @@ build/
 # Python
 __pycache__/
 *.pyc
+.ruff_cache/
 
 # Runtime log files (written by every service for Promtail/Loki). Keep the
 # directory itself tracked so Docker bind mounts do not create it root-owned.

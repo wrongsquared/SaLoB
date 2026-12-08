@@ -16,14 +16,13 @@ confidence algorithm (`WTF`) computes consensus prices and price trends.
 | Frontend | React 19, Vite, TypeScript, TanStack Query, Zustand, Leaflet |
 | Contracts | Protobuf (`shared-proto`), springdoc for REST |
 
-## Roadmap
+## Task management
 
-Tasks are managed through commands; completed tasks are deleted, not kept as
-"done".
-
-- In OpenCode: `/roadmap`, `/roadmap/add`, `/roadmap/show`, `/roadmap/update`,
-  `/roadmap/remove`, `/roadmap/prune`, `/roadmap/help`.
-- Outside OpenCode: `python3 scripts/roadmap.py --help`.
+Work is tracked in `docs/tasks.json`; use `python3 scripts/tasks.py --help`
+(or the `/tasks` commands). Tasks are grouped by `feature`; fetch only what you
+need with `--feature <name>` or `--priority <level>`, and run
+`python3 scripts/tasks.py features` to discover categories. Finished tasks are
+removed, not kept as "done".
 
 See `docs/GOTCHAS.md` for non-obvious traps. The code and `contracts/` are the
 source of truth.
@@ -44,15 +43,17 @@ done
 (cd backend/libs/shared-proto && ./gradlew publishToMavenLocal)
 
 # 4. Services — order matters (food-service seeds via user-service gRPC)
-(cd backend/services/user-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 1
-(cd backend/services/food-service && SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun)   # terminal 2
+(cd backend/services/user-service && SPRING_PROFILES_ACTIVE=seed ./gradlew bootRun)  # terminal 1
+(cd backend/services/food-service && SPRING_PROFILES_ACTIVE=seed ./gradlew bootRun)  # terminal 2
 (cd backend/services/api-gateway && ./gradlew bootRun)                               # terminal 3
 
 # 5. Frontend
 (cd frontend && npm install && npm run dev)                                 # http://localhost:3000
 ```
 
-First seed takes 30–60s per service.
+First seed takes 30–60s per service. For per-service setup (external API keys,
+JWT keystore, run/test commands) see `backend/services/README.md`;
+`python3 scripts/boot_all.py --seed` starts everything with the seed profile.
 
 ## Observability
 
@@ -162,12 +163,14 @@ pre-commit run --all-files
 ## Config
 
 Each service reads `.env` via `spring.config.import`. `.env.example` is committed and
-contains safe dev defaults; `.env` is gitignored. Missing env vars fail fast — no hidden
-defaults.
+contains safe dev defaults; `.env` is gitignored. `RequiredEnvGuard` runs
+automatically and fails startup with a checklist of missing or blank keys; fill
+them in and restart.
 
-Optional blanks in `.env.example`: `ONEMAP_API_TOKEN`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`. Features degrade gracefully
-when absent.
+Required external keys: `DEEPSEEK_API_KEY` (ai-service), `ONEMAP_EMAIL`,
+`ONEMAP_PASSWORD` and `GOOGLE_PLACES_API_KEY` (food-service), `GOOGLE_CLIENT_ID`
+(user-service). All must be non-blank; `cp .env.example .env` provides the
+lines. See `backend/services/README.md`.
 
 ## Principles
 

@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""Download food and eatery seed images into backend/scripts/images/.
+
+Run this before starting the services with the seed profile; the Java seeders
+expect the images to exist on disk or in MinIO.
+"""
+
 import io
 import os
 import re

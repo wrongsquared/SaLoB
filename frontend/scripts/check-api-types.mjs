@@ -1,3 +1,7 @@
+/**
+ * Regenerate Zod schemas from contracts into a temp dir and fail if they differ
+ * from the committed src/shared/api/generated output.
+ */
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

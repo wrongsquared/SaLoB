@@ -1,3 +1,8 @@
+"""Build bootJars for the listed services and publish shared-proto to Maven Local.
+
+Run with --help for --skip-shared-proto, --clean and --skip-tests.
+"""
+
 import argparse
 import os
 import platform

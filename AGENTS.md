@@ -4,7 +4,7 @@
 
 1. Branch from `main`: `<type>/<name>` (`feature`, `fix`, `docs`, `chore`).
 2. Plan first. Ask before coding if the design, API contract or data model is unclear.
-3. Implement. Use the `/roadmap` commands for tasks and delete them when done; update `docs/GOTCHAS.md` when behaviour or known traps change.
+3. Implement. Use the `/tasks` commands for tasks and delete them when done; update `docs/GOTCHAS.md` when behaviour or known traps change.
 4. Commit as `type(scope): description`; let the hooks run.
 5. PR: what changed, why, and the risks. Get a review.
 
@@ -13,14 +13,17 @@ Domain rules:
 - Frontend: `frontend/FRONTEND.md`
 - Backend: `backend/BACKEND.md`
 - Agent guardrails: `backend/AGENTS.md`, `frontend/AGENTS.md`
+- Service setup (env, external keys, run/test): `backend/services/<service>/README.md`
 - API: springdoc is the source. Read `/v3/api-docs` or `contracts/<service>-openapi.json`; never hand-write specs.
 
-## Roadmap
+## Task management
 
-Manage tasks with `/roadmap`, `/roadmap/add`, `/roadmap/show`,
-`/roadmap/update`, `/roadmap/remove`, `/roadmap/prune` and `/roadmap/help`.
-The deterministic CLI is `python3 scripts/roadmap.py --help`. Do not read or
-edit `docs/roadmap.json` directly; it is blocked in the OpenCode config.
+Manage tasks with the `/tasks` commands (or `python3 scripts/tasks.py --help`).
+Every task has a `feature` category; list only what you need with
+`--feature <name>`, `--priority <level>` or `--status <status>`, and use
+`python3 scripts/tasks.py features` to discover categories. Finished tasks are
+removed, not kept as `done`. Do not read or edit `docs/tasks.json` directly; it
+is blocked in the OpenCode config.
 
 ## Ports (host)
 
